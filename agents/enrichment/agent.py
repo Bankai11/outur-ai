@@ -1,13 +1,13 @@
 """
 Enrichment Agent
 
-Integrates into the campaign pipeline to enrich companies and contacts with 
+Integrates into the campaign pipeline to enrich companies and contacts with
 additional data (industry, size, funding, buying signals, tech stack).
 """
+
 from __future__ import annotations
 
 from typing import Any
-import uuid
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,7 +17,6 @@ from agents.enrichment.providers import GeminiEnrichmentProvider
 from agents.enrichment.service import EnrichmentService
 from core.database import async_session_factory
 from core.logger import get_logger
-from core.models.company import Company
 from core.models.contact import Contact
 from core.utils.exceptions import NotFoundError
 
@@ -26,23 +25,25 @@ log = get_logger(__name__)
 
 class EnrichmentAgent:
     """Enriches companies and contacts using the EnrichmentService."""
-    
+
     agent_name: str = "enrichment"
-    
+
     def __init__(self) -> None:
         log.debug("EnrichmentAgent initialised", agent=self.agent_name)
         from core.config import get_settings
+
         settings = get_settings()
-        
+
         # In a real app with DI, these would be injected.
         cache = InMemoryEnrichmentCache()
-        
+
         if settings.app_env == "testing":
             from agents.enrichment.providers import MockEnrichmentProvider
+
             providers = [MockEnrichmentProvider()]
         else:
             providers = [GeminiEnrichmentProvider()]
-            
+
         self.service = EnrichmentService(providers=providers, cache=cache)
 
     async def run(self, **kwargs: Any) -> dict[str, Any]:
@@ -65,11 +66,15 @@ class EnrichmentAgent:
         session_param = kwargs.get("session")
         try:
             if isinstance(session_param, AsyncSession):
-                result = await self._execute_agent(company_id=company_id, session=session_param, commit=False)
+                result = await self._execute_agent(
+                    company_id=company_id, session=session_param, commit=False
+                )
             else:
                 async with async_session_factory() as local_session:
                     try:
-                        result = await self._execute_agent(company_id=company_id, session=local_session, commit=True)
+                        result = await self._execute_agent(
+                            company_id=company_id, session=local_session, commit=True
+                        )
                     except Exception:
                         await local_session.rollback()
                         raise
@@ -82,15 +87,12 @@ class EnrichmentAgent:
             return {"success": False, "data": {}, "errors": [str(e)]}
 
     async def _execute_agent(
-        self,
-        company_id: Any,
-        session: AsyncSession,
-        company: Any = None,
-        commit: bool = True
+        self, company_id: Any, session: AsyncSession, company: Any = None, commit: bool = True
     ) -> dict[str, Any]:
-        
+
         # 1. Load Company
         from core.services.company_resolver import resolve_company
+
         company_obj = await resolve_company(company_id, session, company=company)
 
         # 2. Load Contacts
@@ -103,12 +105,12 @@ class EnrichmentAgent:
 
         # 4. Save Enrichment Data
         modified = False
-        
+
         if enrichment_result.company_enrichment:
             company_obj.enrichment_data = enrichment_result.company_enrichment.model_dump()
             session.add(company_obj)
             modified = True
-            
+
         if enrichment_result.contact_enrichment:
             for contact in contacts:
                 c_data = enrichment_result.contact_enrichment.get(str(contact.id))
@@ -129,7 +131,7 @@ class EnrichmentAgent:
             "success": True,
             "data": {
                 "company_id": str(company_obj.id),
-                "enrichment": enrichment_result.model_dump()
+                "enrichment": enrichment_result.model_dump(),
             },
-            "errors": []
+            "errors": [],
         }

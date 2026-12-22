@@ -1,14 +1,16 @@
 import json
 import logging
 from typing import Any
-from core.llm import get_llm_provider
+
 from agents.enrichment.models import EnrichmentResult
+from core.llm import get_llm_provider
 
 log = logging.getLogger(__name__)
 
+
 class EnrichmentRepairer:
     """Attempts self-repair of malformed LLM outputs."""
-    
+
     @staticmethod
     async def repair(raw_output: str | dict[str, Any], error_msg: str) -> dict[str, Any] | None:
         """
@@ -29,8 +31,8 @@ class EnrichmentRepairer:
             try:
                 return json.loads(cleaned)
             except json.JSONDecodeError:
-                pass # Fall through to LLM repair
-                
+                pass  # Fall through to LLM repair
+
         # Step 2: LLM Self-Repair
         llm = get_llm_provider()
         prompt = f"""
@@ -46,14 +48,14 @@ Ensure all required fields are present and data types match.
 """
         log.warning(f"Attempting LLM self-repair due to error: {error_msg}")
         schema = EnrichmentResult.model_json_schema()
-        
+
         # Max 1 retry
         try:
             repaired_json = await llm.generate_json(
                 prompt=prompt,
                 schema=schema,
-                use_search_grounding=False, # Don't need search just to fix formatting
-                timeout=20.0
+                use_search_grounding=False,  # Don't need search just to fix formatting
+                timeout=20.0,
             )
             return repaired_json
         except Exception as e:

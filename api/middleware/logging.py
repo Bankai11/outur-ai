@@ -44,10 +44,7 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
 
         # Bind tracing variables so all downstream log calls include them automatically
         structlog.contextvars.clear_contextvars()
-        structlog.contextvars.bind_contextvars(
-            request_id=request_id,
-            correlation_id=correlation_id
-        )
+        structlog.contextvars.bind_contextvars(request_id=request_id, correlation_id=correlation_id)
 
         start_time = time.perf_counter()
 
@@ -90,4 +87,3 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
         response.headers["X-Correlation-ID"] = correlation_id
 
         return response
-

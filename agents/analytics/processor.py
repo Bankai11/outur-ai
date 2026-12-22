@@ -19,17 +19,18 @@ from core.models.execution import CampaignDelivery
 
 logger = logging.getLogger(__name__)
 
+
 def generate_event_hash(payload: dict[str, Any]) -> str:
     """Generate a deterministic hash for idempotency checking."""
     # Ensure stable sorting for dictionary serialization
     serialized = json.dumps(payload, sort_keys=True)
-    return hashlib.sha256(serialized.encode('utf-8')).hexdigest()
+    return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
 
 
 class EventProcessor:
     """Processes raw webhook events into canonical analytics data."""
 
-    def __init__(self, db: AsyncSession):
+    def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
     async def _check_idempotency(self, event_hash: str) -> bool:
@@ -44,11 +45,13 @@ class EventProcessor:
         audit = EventAudit(
             event_hash=event_hash,
             processed_at=datetime.now(UTC),
-            provider_event_id=provider_event_id
+            provider_event_id=provider_event_id,
         )
         self.db.add(audit)
 
-    async def process_raw_event(self, provider_event_id: UUID, standard_event: StandardEventPayload) -> None:
+    async def process_raw_event(
+        self, provider_event_id: UUID, standard_event: StandardEventPayload
+    ) -> None:
         """Process a standardized event into analytics data models."""
 
         event_hash = generate_event_hash(standard_event.raw_payload)
@@ -66,7 +69,9 @@ class EventProcessor:
         delivery = result.scalars().first()
 
         if not delivery:
-            logger.warning(f"Delivery not found for message_id: {standard_event.provider_message_id}")
+            logger.warning(
+                f"Delivery not found for message_id: {standard_event.provider_message_id}"
+            )
             return
 
         # 1. Create EmailEvent
@@ -78,7 +83,7 @@ class EventProcessor:
             occurred_at=standard_event.occurred_at,
             provider_name=standard_event.provider_name,
             provider_message_id=standard_event.provider_message_id,
-            event_metadata=standard_event.event_metadata
+            event_metadata=standard_event.event_metadata,
         )
         self.db.add(email_event)
 
@@ -87,7 +92,7 @@ class EventProcessor:
             contact_id=delivery.contact_id,
             campaign_id=delivery.campaign_id,
             event_type=standard_event.event_type,
-            occurred_at=standard_event.occurred_at
+            occurred_at=standard_event.occurred_at,
         )
 
         # 3. Mark raw event as processed
@@ -103,27 +108,30 @@ class EventProcessor:
 
         try:
             await self.db.commit()
-            logger.info(f"Processed event {standard_event.event_type} for message {standard_event.provider_message_id}")
+            logger.info(
+                f"Processed event {standard_event.event_type} for message {standard_event.provider_message_id}"
+            )
         except exc.IntegrityError:
             await self.db.rollback()
-            logger.error(f"Integrity error processing event for message {standard_event.provider_message_id}")
+            logger.error(
+                f"Integrity error processing event for message {standard_event.provider_message_id}"
+            )
 
-    async def _update_recipient_activity(self, contact_id: UUID, campaign_id: UUID, event_type: str, occurred_at: datetime) -> None:
+    async def _update_recipient_activity(
+        self, contact_id: UUID, campaign_id: UUID, event_type: str, occurred_at: datetime
+    ) -> None:
         """Update or create a RecipientActivity record."""
         result = await self.db.execute(
             select(RecipientActivity).where(
                 RecipientActivity.contact_id == contact_id,
-                RecipientActivity.campaign_id == campaign_id
+                RecipientActivity.campaign_id == campaign_id,
             )
         )
         activity = result.scalars().first()
 
         if not activity:
             activity = RecipientActivity(
-                contact_id=contact_id,
-                campaign_id=campaign_id,
-                open_count=0,
-                click_count=0
+                contact_id=contact_id, campaign_id=campaign_id, open_count=0, click_count=0
             )
             self.db.add(activity)
 

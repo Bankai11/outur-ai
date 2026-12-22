@@ -47,6 +47,7 @@ class TestHealthEndpoint:
     async def test_health_request_id_is_uuid(self, async_client: AsyncClient) -> None:
         """X-Request-ID must be a valid UUID string."""
         import uuid
+
         response = await async_client.get("/health")
         request_id = response.headers.get("x-request-id", "")
         # Should not raise

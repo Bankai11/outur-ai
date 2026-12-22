@@ -44,6 +44,7 @@ kwargs: dict[str, Any] = {
 
 if settings.database_url.startswith("sqlite"):
     from sqlalchemy.pool import StaticPool
+
     kwargs["poolclass"] = StaticPool
     kwargs["connect_args"] = {"check_same_thread": False}
 else:
@@ -51,10 +52,7 @@ else:
     kwargs["max_overflow"] = settings.database_max_overflow
     kwargs["pool_timeout"] = settings.database_pool_timeout
 
-engine: AsyncEngine = create_async_engine(
-    settings.database_url,
-    **kwargs
-)
+engine: AsyncEngine = create_async_engine(settings.database_url, **kwargs)
 
 # ---------------------------------------------------------------------------
 # Session factory
@@ -64,7 +62,7 @@ async_session_factory: async_sessionmaker[AsyncSession] = async_sessionmaker(
     class_=AsyncSession,
     autocommit=False,
     autoflush=False,
-    expire_on_commit=False,                 # Safer for async — avoids lazy-load errors
+    expire_on_commit=False,  # Safer for async — avoids lazy-load errors
 )
 
 

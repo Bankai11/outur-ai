@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from unittest.mock import patch
+
 import httpx
-from unittest.mock import patch, MagicMock, AsyncMock
 import pytest
 
 from agents.scout.providers.csv_import import ManualCSVImportProvider
@@ -33,7 +34,9 @@ class MockLLMProvider(BaseLLMProvider):
 def clear_cache():
     """Clear sqlite cache table before each test to prevent cache pollution."""
     import sqlite3
+
     from core.utils.cache import get_cache
+
     db_path = get_cache().db_path
     with sqlite3.connect(db_path) as conn:
         conn.execute("DELETE FROM llm_cache")
@@ -50,11 +53,16 @@ async def test_search_based_providers_no_mock_data() -> None:
     when the LLM returns no results.
     """
     mock_llm = MockLLMProvider(return_val=[])
-    with patch("agents.scout.providers.base.get_llm_provider", return_value=mock_llm), \
-         patch("core.services.search.tavily_provider.TavilySearchProvider.search", return_value=[{"title": "test", "url": "https://test.com", "content": "test"}]):
+    with (
+        patch("agents.scout.providers.base.get_llm_provider", return_value=mock_llm),
+        patch(
+            "core.services.search.tavily_provider.TavilySearchProvider.search",
+            return_value=[{"title": "test", "url": "https://test.com", "content": "test"}],
+        ),
+    ):
         provider = WebSearchProvider()
         results = await provider.discover(industry="FinTech", location="San Francisco")
-        
+
         assert len(results) == 0
         assert mock_llm.call_count == 1
         assert provider.metrics.failures == 0
@@ -79,20 +87,25 @@ async def test_web_search_provider_returns_llm_data_with_evidence() -> None:
                     "source_url": "https://linkedin.com/company/aistartup",
                     "source_type": "LinkedIn",
                 }
-            ]
+            ],
         },
         {
             "name": "Hallucinated Startup",
-            "evidence": [] # Should be dropped!
-        }
+            "evidence": [],  # Should be dropped!
+        },
     ]
-    
+
     mock_llm = MockLLMProvider(return_val=mock_llm_response)
-    with patch("agents.scout.providers.base.get_llm_provider", return_value=mock_llm), \
-         patch("core.services.search.tavily_provider.TavilySearchProvider.search", return_value=[{"title": "test", "url": "https://test.com", "content": "test"}]):
+    with (
+        patch("agents.scout.providers.base.get_llm_provider", return_value=mock_llm),
+        patch(
+            "core.services.search.tavily_provider.TavilySearchProvider.search",
+            return_value=[{"title": "test", "url": "https://test.com", "content": "test"}],
+        ),
+    ):
         provider = WebSearchProvider()
         results = await provider.discover(industry="AI", location="San Francisco")
-        
+
         assert len(results) == 1
         assert results[0]["name"] == "Ai Startup"
         assert results[0]["source"] == "web_search"
@@ -116,7 +129,7 @@ async def test_csv_import_provider_success() -> None:
     results = await provider.discover(csv_content=csv_data)
 
     assert len(results) == 2
-    
+
     # Verify Acme Corp mapping
     acme = results[0]
     assert acme["name"] == "Acme Corp"
@@ -144,25 +157,30 @@ async def test_provider_caching() -> None:
     mock_llm_response = [
         {
             "name": "Cached Startup",
-            "evidence": [{"source_url": "https://cached.com", "source_type": "Website"}]
+            "evidence": [{"source_url": "https://cached.com", "source_type": "Website"}],
         }
     ]
-    
+
     mock_llm = MockLLMProvider(return_val=mock_llm_response)
-    with patch("agents.scout.providers.base.get_llm_provider", return_value=mock_llm), \
-         patch("core.services.search.tavily_provider.TavilySearchProvider.search", return_value=[{"title": "test", "url": "https://test.com", "content": "test"}]):
+    with (
+        patch("agents.scout.providers.base.get_llm_provider", return_value=mock_llm),
+        patch(
+            "core.services.search.tavily_provider.TavilySearchProvider.search",
+            return_value=[{"title": "test", "url": "https://test.com", "content": "test"}],
+        ),
+    ):
         provider = WebSearchProvider()
-        
+
         # First call (cache miss)
         results1 = await provider.discover(industry="CacheTech")
         assert len(results1) == 1
         assert mock_llm.call_count == 1
-        
+
         # Second call (cache hit)
         results2 = await provider.discover(industry="CacheTech")
         assert len(results2) == 1
         assert results2[0]["name"] == "Cached Startup"
-        assert mock_llm.call_count == 1 # Still 1!
+        assert mock_llm.call_count == 1  # Still 1!
 
 
 @pytest.mark.unit
@@ -173,22 +191,27 @@ async def test_provider_retry_logic() -> None:
     mock_llm_response = [
         {
             "name": "Retry Startup",
-            "evidence": [{"source_url": "https://retry.com", "source_type": "Website"}]
+            "evidence": [{"source_url": "https://retry.com", "source_type": "Website"}],
         }
     ]
-    
+
     # Simulate a timeout or request error
     err = httpx.RequestError("Timeout")
     mock_llm = MockLLMProvider(side_effect=[err, mock_llm_response])
-    
+
     # Need to patch wait to avoid sleeping during tests
-    with patch("agents.scout.providers.base.get_llm_provider", return_value=mock_llm), \
-         patch("core.services.search.tavily_provider.TavilySearchProvider.search", return_value=[{"title": "test", "url": "https://test.com", "content": "test"}]), \
-         patch("tenacity.nap.time.sleep", return_value=None):
+    with (
+        patch("agents.scout.providers.base.get_llm_provider", return_value=mock_llm),
+        patch(
+            "core.services.search.tavily_provider.TavilySearchProvider.search",
+            return_value=[{"title": "test", "url": "https://test.com", "content": "test"}],
+        ),
+        patch("tenacity.nap.time.sleep", return_value=None),
+    ):
         provider = WebSearchProvider()
-        
+
         results = await provider.discover(industry="RetryTech")
-        
+
         assert len(results) == 1
         assert mock_llm.call_count == 2
         assert provider.metrics.retries == 1

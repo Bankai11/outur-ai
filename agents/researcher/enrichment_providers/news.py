@@ -31,14 +31,9 @@ class NewsEnrichmentProvider(BaseEnrichmentProvider):
         ]
         return {
             "provider_name": self.name,
-            "raw_evidence": {
-                "news_headlines": headlines
-            },
+            "raw_evidence": {"news_headlines": headlines},
             "insights": [
-                {
-                    "text": h,
-                    "source_url": f"https://{co_domain}/news/{i + 1}"
-                }
+                {"text": h, "source_url": f"https://{co_domain}/news/{i + 1}"}
                 for i, h in enumerate(headlines)
-            ]
+            ],
         }

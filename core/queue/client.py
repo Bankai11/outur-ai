@@ -1,8 +1,9 @@
 """ARQ Redis connection pool client for enqueuing jobs."""
 
-from arq import create_pool
-from arq.connections import RedisSettings
 from urllib.parse import urlparse
+
+from arq import ArqRedis, create_pool
+from arq.connections import RedisSettings
 
 from core.config.settings import get_settings
 from core.logger import get_logger
@@ -10,14 +11,14 @@ from core.logger import get_logger
 log = get_logger(__name__)
 
 # Global connection pool instance
-_redis_pool = None
+_redis_pool: ArqRedis | None = None
 
 
 def get_redis_settings() -> RedisSettings:
     """Parse the redis_url into ARQ's RedisSettings."""
     settings = get_settings()
     parsed = urlparse(settings.redis_url)
-    
+
     return RedisSettings(
         host=parsed.hostname or "localhost",
         port=parsed.port or 6379,
@@ -27,7 +28,7 @@ def get_redis_settings() -> RedisSettings:
     )
 
 
-async def init_redis_pool():
+async def init_redis_pool() -> ArqRedis:
     """Initialize the global Redis connection pool for ARQ."""
     global _redis_pool
     if _redis_pool is None:
@@ -37,14 +38,14 @@ async def init_redis_pool():
     return _redis_pool
 
 
-async def get_redis_pool():
+async def get_redis_pool() -> ArqRedis:
     """Get the active ARQ Redis connection pool."""
     if _redis_pool is None:
         return await init_redis_pool()
     return _redis_pool
 
 
-async def close_redis_pool():
+async def close_redis_pool() -> None:
     """Close the global Redis connection pool."""
     global _redis_pool
     if _redis_pool is not None:

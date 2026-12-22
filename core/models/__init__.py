@@ -11,19 +11,34 @@ Example (add as you create models)::
     from core.models.campaign import Campaign      # noqa: F401
 """
 
+from core.models.analytics import (
+    AnalyticsSnapshot,
+    CampaignMetrics,
+    EmailEvent,
+    EventAudit,
+    ProviderEvent,
+    RecipientActivity,
+)
 from core.models.base import AbstractModel
+from core.models.campaign import Campaign
 from core.models.company import Company
 from core.models.contact import Contact
-from core.models.sales_intelligence import SalesIntelligenceProfile
-from core.models.campaign import Campaign
-from core.models.outreach_draft import OutreachDraft
-from core.models.sequence import OutreachSequence, SequenceStep
-from core.models.experiment import ABTestExperiment
-from core.models.memory import CompanyMemory, ContactMemory, CampaignMemory, OrganizationMemory, ConversationMemory, IndustryMemory, MarketMemory
+from core.models.decision import CampaignState, DecisionHistory, RecipientLifecycle
 from core.models.deliverability import DomainHealth, EmailAccountWarmup
-from core.models.execution import CampaignRun, CampaignDelivery, DeliveryAttempt, DeliveryEvent
-from core.models.analytics import EmailEvent, ProviderEvent, EventAudit, CampaignMetrics, RecipientActivity, AnalyticsSnapshot
-from core.models.decision import CampaignState, RecipientLifecycle, DecisionHistory
+from core.models.execution import CampaignDelivery, CampaignRun, DeliveryAttempt, DeliveryEvent
+from core.models.experiment import ABTestExperiment
+from core.models.memory import (
+    CampaignMemory,
+    CompanyMemory,
+    ContactMemory,
+    ConversationMemory,
+    IndustryMemory,
+    MarketMemory,
+    OrganizationMemory,
+)
+from core.models.outreach_draft import OutreachDraft
+from core.models.sales_intelligence import SalesIntelligenceProfile
+from core.models.sequence import OutreachSequence, SequenceStep
 
 __all__ = [
     "AbstractModel",
@@ -58,4 +73,3 @@ __all__ = [
     "RecipientLifecycle",
     "DecisionHistory",
 ]
-

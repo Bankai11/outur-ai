@@ -190,7 +190,7 @@ function renderDrafts(drafts) {
             </div>
             <div class="intelligence-body">
                 <div class="intelligence-section">
-                    <h5>Why Contact? (Score: ${item.why_now_score})</h5>
+                    <h5>Why Contact?${item.primary_trigger ? ` (${item.primary_trigger})` : ''}</h5>
                     <ul class="signals-list">
                         ${signalsHtml || '<li style="color:var(--text-muted); list-style:none;">No clear signals</li>'}
                     </ul>

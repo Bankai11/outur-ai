@@ -18,16 +18,16 @@ Running locally
 
 from __future__ import annotations
 
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import ORJSONResponse
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from api.middleware.logging import RequestLoggingMiddleware
-from api.routers import health, companies, campaigns, webhooks, dashboard, analytics, metrics
+from api.routers import analytics, campaigns, companies, dashboard, health, metrics, webhooks
 from core.config import get_settings
 from core.database import check_db_connection, engine
 from core.logger import configure_logging, get_logger
@@ -40,6 +40,7 @@ settings = get_settings()
 # ─────────────────────────────────────────────────────────────────────────────
 # Lifespan — startup & shutdown
 # ─────────────────────────────────────────────────────────────────────────────
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
@@ -74,7 +75,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 # Exception handlers
 # ─────────────────────────────────────────────────────────────────────────────
 
-async def outur_exception_handler(request: object, exc: OUTURAIError) -> ORJSONResponse:
+
+async def outur_exception_handler(request: object, exc: OUTURAIError) -> JSONResponse:
     """Convert all OUTURAIError subclasses to structured JSON HTTP responses."""
     log.warning(
         "Application error",
@@ -83,7 +85,7 @@ async def outur_exception_handler(request: object, exc: OUTURAIError) -> ORJSONR
         status_code=exc.status_code,
         context=exc.context,
     )
-    return ORJSONResponse(
+    return JSONResponse(
         status_code=exc.status_code,
         content=exc.to_dict(),
     )
@@ -92,6 +94,7 @@ async def outur_exception_handler(request: object, exc: OUTURAIError) -> ORJSONR
 # ─────────────────────────────────────────────────────────────────────────────
 # Application factory
 # ─────────────────────────────────────────────────────────────────────────────
+
 
 def create_app() -> FastAPI:
     """
@@ -113,7 +116,6 @@ def create_app() -> FastAPI:
         docs_url="/docs" if not settings.is_production else None,
         redoc_url="/redoc" if not settings.is_production else None,
         openapi_url="/openapi.json" if not settings.is_production else None,
-        default_response_class=ORJSONResponse,  # Faster JSON serialisation
         lifespan=lifespan,
     )
 
@@ -145,6 +147,7 @@ def create_app() -> FastAPI:
 
     # Mount static files for the dashboard
     import os
+
     static_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static")
     if os.path.exists(static_dir):
         app.mount("/", StaticFiles(directory=static_dir, html=True), name="static")

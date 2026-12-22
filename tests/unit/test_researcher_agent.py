@@ -35,7 +35,7 @@ async def test_researcher_agent_full_flow(db_session: AsyncSession) -> None:
         company_id=str(company.id),
         session=db_session,
     )
-    
+
     assert result["success"] is True
     contacts = result["data"]["contacts"]
     assert len(contacts) > 0

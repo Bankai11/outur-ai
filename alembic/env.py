@@ -18,10 +18,11 @@ from __future__ import annotations
 import asyncio
 from logging.config import fileConfig
 
-from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
+
+from alembic import context
 
 # ── Load application settings ──────────────────────────────────────────────
 # Import settings BEFORE importing models so the DB URL is available.
@@ -31,8 +32,8 @@ settings = get_settings()
 
 # ── Import all models so Alembic sees them in Base.metadata ───────────────
 # Add new model imports here as they are created.
-from core.database.base import Base  # noqa: F401
 import core.models  # noqa: F401 — triggers all model imports
+from core.database.base import Base  # noqa: F401
 
 # ── Alembic Config object ─────────────────────────────────────────────────
 config = context.config
@@ -53,6 +54,7 @@ target_metadata = Base.metadata
 # Offline migrations (--sql flag — generates SQL without DB connection)
 # ─────────────────────────────────────────────────────────────────────────────
 
+
 def run_migrations_offline() -> None:
     """
     Run migrations in 'offline' mode.
@@ -66,8 +68,8 @@ def run_migrations_offline() -> None:
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
-        compare_type=True,                  # Detect column type changes
-        compare_server_default=True,        # Detect server default changes
+        compare_type=True,  # Detect column type changes
+        compare_server_default=True,  # Detect server default changes
     )
     with context.begin_transaction():
         context.run_migrations()
@@ -77,9 +79,11 @@ def run_migrations_offline() -> None:
 # Online migrations (default — connects to real database)
 # ─────────────────────────────────────────────────────────────────────────────
 
+
 def do_run_migrations(connection: Connection) -> None:
     """Execute migrations within an active database connection."""
     import alembic.ddl.sqlite
+
     original_sqlite_alter_column = alembic.ddl.sqlite.SQLiteImpl.alter_column
 
     if connection.dialect.name == "sqlite":
@@ -104,7 +108,7 @@ async def run_async_migrations() -> None:
     connectable = async_engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
-        poolclass=pool.NullPool,            # No pooling during migrations
+        poolclass=pool.NullPool,  # No pooling during migrations
     )
     async with connectable.connect() as connection:
         await connection.run_sync(do_run_migrations)

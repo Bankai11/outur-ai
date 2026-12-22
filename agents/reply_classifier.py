@@ -22,7 +22,7 @@ REPLY_CATEGORIES = [
     "Timing issue",
     "Booked demo",
     "Questions/More Info Needed",
-    "Spam/Bounced"
+    "Spam/Bounced",
 ]
 
 
@@ -59,39 +59,23 @@ class ReplyClassifierAgent:
         company_name = kwargs.get("company_name", "Unknown")
 
         if not reply_text:
-            return {
-                "success": False,
-                "data": {},
-                "errors": ["reply_text is required"]
-            }
+            return {"success": False, "data": {}, "errors": ["reply_text is required"]}
 
         try:
             classification = await self._classify_reply(
                 reply_text=reply_text,
                 original_email=original_email,
                 prospect_name=prospect_name,
-                company_name=company_name
+                company_name=company_name,
             )
 
-            return {
-                "success": True,
-                "data": classification,
-                "errors": []
-            }
+            return {"success": True, "data": classification, "errors": []}
         except Exception as e:
             log.error("Failed to run Reply Classifier Agent", error=str(e))
-            return {
-                "success": False,
-                "data": {},
-                "errors": [str(e)]
-            }
+            return {"success": False, "data": {}, "errors": [str(e)]}
 
     async def _classify_reply(
-        self,
-        reply_text: str,
-        original_email: str,
-        prospect_name: str,
-        company_name: str
+        self, reply_text: str, original_email: str, prospect_name: str, company_name: str
     ) -> dict[str, Any]:
         """
         Calls the LLM to classify the reply and extract objections.
@@ -101,30 +85,30 @@ class ReplyClassifierAgent:
             "properties": {
                 "classification": {
                     "type": "STRING",
-                    "description": f"Must be one of the following exact categories: {', '.join(REPLY_CATEGORIES)}"
+                    "description": f"Must be one of the following exact categories: {', '.join(REPLY_CATEGORIES)}",
                 },
                 "is_positive": {
                     "type": "BOOLEAN",
-                    "description": "True if the response is generally positive/interested, False if negative/rejected."
+                    "description": "True if the response is generally positive/interested, False if negative/rejected.",
                 },
                 "objection_identified": {
                     "type": "STRING",
-                    "description": "If the prospect raises an objection (e.g. 'we use a competitor', 'no budget'), summarize it here. Leave empty if none."
+                    "description": "If the prospect raises an objection (e.g. 'we use a competitor', 'no budget'), summarize it here. Leave empty if none.",
                 },
                 "competitor_mentioned": {
                     "type": "STRING",
-                    "description": "If a competitor is explicitly mentioned, list it here."
+                    "description": "If a competitor is explicitly mentioned, list it here.",
                 },
                 "next_steps_requested": {
                     "type": "STRING",
-                    "description": "If the prospect asks for a meeting, more info, or suggests a time, summarize it here."
+                    "description": "If the prospect asks for a meeting, more info, or suggests a time, summarize it here.",
                 },
                 "reasoning": {
                     "type": "STRING",
-                    "description": "Brief explanation of why this classification was chosen."
-                }
+                    "description": "Brief explanation of why this classification was chosen.",
+                },
             },
-            "required": ["classification", "is_positive", "reasoning"]
+            "required": ["classification", "is_positive", "reasoning"],
         }
 
         prompt = (
@@ -139,7 +123,7 @@ class ReplyClassifierAgent:
         )
 
         result = await self.llm.generate_json(prompt, schema)
-        
+
         # Enforce exact category matching
         classification = result.get("classification")
         if classification not in REPLY_CATEGORIES:

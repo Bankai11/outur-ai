@@ -8,7 +8,6 @@ and deduplicates against the database.
 
 from __future__ import annotations
 
-import asyncio
 import urllib.parse
 from typing import Any
 
@@ -108,10 +107,18 @@ class ScoutAgent:
         if isinstance(icp, dict):
             if not industry and icp.get("industries"):
                 # Use first industry
-                industry = icp["industries"][0] if isinstance(icp["industries"], list) else icp["industries"]
+                industry = (
+                    icp["industries"][0]
+                    if isinstance(icp["industries"], list)
+                    else icp["industries"]
+                )
             if not location and icp.get("geographies"):
                 # Use first geography
-                location = icp["geographies"][0] if isinstance(icp["geographies"], list) else icp["geographies"]
+                location = (
+                    icp["geographies"][0]
+                    if isinstance(icp["geographies"], list)
+                    else icp["geographies"]
+                )
             if not company_size:
                 min_hc = icp.get("headcount_min")
                 max_hc = icp.get("headcount_max")
@@ -125,7 +132,10 @@ class ScoutAgent:
         try:
             if companies_list is not None:
                 # Bypass discovery and use provided list
-                log.info("Using provided companies_list, bypassing discovery providers", count=len(companies_list))
+                log.info(
+                    "Using provided companies_list, bypassing discovery providers",
+                    count=len(companies_list),
+                )
                 raw_companies.extend(companies_list)
             # Check if Manual CSV Import is triggered
             elif csv_content or csv_file:
@@ -143,13 +153,12 @@ class ScoutAgent:
                     errors.append("Manual CSV import provider is not registered.")
             else:
                 from agents.scout.adapter import SearchAdapter
+
                 search_providers = [p for p in PROVIDERS if p.name != "manual_csv"]
                 adapter = SearchAdapter(search_providers)
-                
+
                 results = await adapter.search(
-                    industry=industry, 
-                    location=location, 
-                    company_size=company_size
+                    industry=industry, location=location, company_size=company_size
                 )
                 raw_companies.extend(results)
 
@@ -190,16 +199,20 @@ class ScoutAgent:
                     seen_websites.add(website)
                 seen_names.add(name.lower())
 
-                validated.append({
-                    "name": name,
-                    "website": website.strip() if website else None,
-                    "domain": domain,
-                    "linkedin_url": linkedin_url.strip() if linkedin_url else None,
-                    "industry": raw.get("industry").strip() if raw.get("industry") else None,
-                    "location": raw.get("location").strip() if raw.get("location") else None,
-                    "careers_page": raw.get("careers_page").strip() if raw.get("careers_page") else None,
-                    "source": raw.get("source", "unknown"),
-                })
+                validated.append(
+                    {
+                        "name": name,
+                        "website": website.strip() if website else None,
+                        "domain": domain,
+                        "linkedin_url": linkedin_url.strip() if linkedin_url else None,
+                        "industry": raw.get("industry").strip() if raw.get("industry") else None,
+                        "location": raw.get("location").strip() if raw.get("location") else None,
+                        "careers_page": raw.get("careers_page").strip()
+                        if raw.get("careers_page")
+                        else None,
+                        "source": raw.get("source", "unknown"),
+                    }
+                )
 
         # Apply limit if any
         validated = validated[:limit]
@@ -212,12 +225,16 @@ class ScoutAgent:
         try:
             if isinstance(session_param, AsyncSession):
                 # Use standard provided session
-                stats, saved_companies = await self._save_and_deduplicate(validated, session_param, commit=False)
+                stats, saved_companies = await self._save_and_deduplicate(
+                    validated, session_param, commit=False
+                )
             else:
                 # Open a new transaction
                 async with async_session_factory() as local_session:
                     try:
-                        stats, saved_companies = await self._save_and_deduplicate(validated, local_session, commit=True)
+                        stats, saved_companies = await self._save_and_deduplicate(
+                            validated, local_session, commit=True
+                        )
                     except Exception:
                         await local_session.rollback()
                         raise
@@ -310,18 +327,20 @@ class ScoutAgent:
                 if modified:
                     session.add(existing)
                     updated_count += 1
-                
-                saved_list.append({
-                    "id": str(existing.id),
-                    "name": existing.name,
-                    "website": existing.website,
-                    "domain": existing.domain,
-                    "linkedin_url": existing.linkedin_url,
-                    "industry": existing.industry,
-                    "location": existing.location,
-                    "careers_page": existing.careers_page,
-                    "source": existing.source,
-                })
+
+                saved_list.append(
+                    {
+                        "id": str(existing.id),
+                        "name": existing.name,
+                        "website": existing.website,
+                        "domain": existing.domain,
+                        "linkedin_url": existing.linkedin_url,
+                        "industry": existing.industry,
+                        "location": existing.location,
+                        "careers_page": existing.careers_page,
+                        "source": existing.source,
+                    }
+                )
             else:
                 # Insert fresh record
                 new_company = Company(
@@ -336,19 +355,21 @@ class ScoutAgent:
                 )
                 session.add(new_company)
                 new_count += 1
-                
+
                 # We append a dict that will hold the populated UUID after flush
-                saved_list.append({
-                    "entity": new_company,
-                    "name": name,
-                    "website": item["website"],
-                    "domain": domain,
-                    "linkedin_url": item["linkedin_url"],
-                    "industry": item["industry"],
-                    "location": item["location"],
-                    "careers_page": item["careers_page"],
-                    "source": item["source"],
-                })
+                saved_list.append(
+                    {
+                        "entity": new_company,
+                        "name": name,
+                        "website": item["website"],
+                        "domain": domain,
+                        "linkedin_url": item["linkedin_url"],
+                        "industry": item["industry"],
+                        "location": item["location"],
+                        "careers_page": item["careers_page"],
+                        "source": item["source"],
+                    }
+                )
 
         if commit:
             await session.commit()

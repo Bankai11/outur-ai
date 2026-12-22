@@ -4,25 +4,27 @@ from __future__ import annotations
 
 from typing import Any
 from uuid import UUID
+
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api.deps import get_session
-from agents.scout.agent import ScoutAgent
 from agents.researcher.agent import ResearcherAgent
 from agents.researcher.sales_intelligence_agent import SalesIntelligenceAgent
 from agents.scorer.agent import ScorerAgent
+from agents.scout.agent import ScoutAgent
+from api.deps import get_session
+from core.logger import get_logger
 from core.models.company import Company
 from core.utils.pagination import OffsetParams, PaginatedResponse
-from core.logger import get_logger
 
 log = get_logger(__name__)
 router = APIRouter()
 
 
 # ── Schemas ──────────────────────────────────────────────────────────────────
+
 
 class ContactSchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -52,21 +54,21 @@ class SalesIntelligenceProfileSchema(BaseModel):
     recent_news: list[dict[str, Any]] = []
     recent_funding: dict[str, Any] | None = None
     technology_stack: list[str] = []
-    
+
     hiring_activity: str | None = None
     hiring_signals: list[dict[str, Any]] = []
     buying_signals: list[dict[str, Any]] = []
     digital_transformation_signals: list[dict[str, Any]] = []
-    
+
     pain_points: list[dict[str, Any]] = []
     product_value_mapping: list[dict[str, Any]] = []
     potential_decision_makers: list[dict[str, Any]] = []
     communication_style: str | None = None
     risk_assessment: str | None = None
     sales_opportunity_summary: str | None = None
-    
+
     outreach_intelligence: dict[str, Any] = {}
-    
+
     confidence_score: int
     supporting_sources: list[str] = []
     last_verified_at: Any
@@ -142,6 +144,7 @@ class ProfileResponse(BaseModel):
 
 # ── Routes ───────────────────────────────────────────────────────────────────
 
+
 @router.get("", response_model=PaginatedResponse[CompanySchema])
 async def list_companies(
     params: OffsetParams = Depends(),
@@ -169,12 +172,10 @@ async def list_companies(
 
     # Load contacts and research_profile relationships explicitly
     from sqlalchemy.orm import selectinload
+
     load_stmt = (
         select(Company)
-        .options(
-            selectinload(Company.contacts),
-            selectinload(Company.sales_intelligence_profile)
-        )
+        .options(selectinload(Company.contacts), selectinload(Company.sales_intelligence_profile))
         .where(Company.id.in_([c.id for c in items]))
         .order_by(Company.created_at.desc())
     )
@@ -183,7 +184,7 @@ async def list_companies(
         items = list(loaded_res.scalars().all())
 
     return PaginatedResponse.create(
-        items=items,
+        items=[CompanySchema.model_validate(c) for c in items],
         total=total,
         params=params,
     )
@@ -241,7 +242,7 @@ async def discover_companies_csv(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Could not read uploaded CSV file: {e}",
-        )
+        ) from e
 
     agent = ScoutAgent()
     result = await agent.run(
@@ -258,7 +259,9 @@ async def discover_companies_csv(
     return result
 
 
-@router.post("/{company_id}/research", response_model=ResearchResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/{company_id}/research", response_model=ResearchResponse, status_code=status.HTTP_201_CREATED
+)
 async def research_company(
     company_id: UUID,
     session: AsyncSession = Depends(get_session),
@@ -302,7 +305,11 @@ async def score_company(
     return result
 
 
-@router.post("/{company_id}/sales-intelligence", response_model=ProfileResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/{company_id}/sales-intelligence",
+    response_model=ProfileResponse,
+    status_code=status.HTTP_201_CREATED,
+)
 async def generate_sales_intelligence(
     company_id: UUID,
     refresh: bool = False,
@@ -311,7 +318,9 @@ async def generate_sales_intelligence(
     """
     Generate or fetch the cached sales intelligence profile for a company.
     """
-    log.info("Triggering sales intelligence generation", company_id=str(company_id), refresh=refresh)
+    log.info(
+        "Triggering sales intelligence generation", company_id=str(company_id), refresh=refresh
+    )
 
     agent = SalesIntelligenceAgent()
     result = await agent.run(company_id=company_id, refresh=refresh, session=session)

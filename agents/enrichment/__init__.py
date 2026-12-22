@@ -1,15 +1,15 @@
 from __future__ import annotations
 
 from agents.enrichment.agent import EnrichmentAgent
+from agents.enrichment.cache import EnrichmentCache, InMemoryEnrichmentCache
 from agents.enrichment.models import (
+    BuyingSignals,
     CompanyEnrichment,
     ContactEnrichment,
-    BuyingSignals,
-    TechnologySignals,
     EnrichmentResult,
+    TechnologySignals,
 )
 from agents.enrichment.providers import EnrichmentProvider, MockEnrichmentProvider
-from agents.enrichment.cache import EnrichmentCache, InMemoryEnrichmentCache
 from agents.enrichment.service import EnrichmentService
 
 __all__ = [

@@ -1,10 +1,12 @@
 import re
 from typing import Any
-from agents.enrichment.validation.schema import STANDARD_INDUSTRIES, STANDARD_FUNDING_STAGES
+
+from agents.enrichment.validation.schema import STANDARD_FUNDING_STAGES, STANDARD_INDUSTRIES
+
 
 class EnrichmentNormalizer:
     """Normalizes raw LLM output values."""
-    
+
     @staticmethod
     def normalize_employee_count(value: Any) -> int | None:
         if value is None:
@@ -13,7 +15,7 @@ class EnrichmentNormalizer:
             return value
         if isinstance(value, str):
             # Extract numbers
-            numbers = [int(n) for n in re.findall(r'\d+', value.replace(',', ''))]
+            numbers = [int(n) for n in re.findall(r"\d+", value.replace(",", ""))]
             if not numbers:
                 return None
             if len(numbers) == 1:
@@ -44,7 +46,7 @@ class EnrichmentNormalizer:
         for ind in STANDARD_INDUSTRIES:
             if ind.lower() in value_str.lower() or value_str.lower() in ind.lower():
                 return ind
-        return value_str # Fallback to raw if not matched, to preserve data
+        return value_str  # Fallback to raw if not matched, to preserve data
 
     @staticmethod
     def normalize_funding_stage(value: Any) -> str | None:
@@ -74,32 +76,44 @@ class EnrichmentNormalizer:
         """Normalize the raw data dictionary in place where possible."""
         if not isinstance(data, dict):
             return data
-            
+
         if "company_enrichment" in data and isinstance(data["company_enrichment"], dict):
             comp = data["company_enrichment"]
             if "employee_count_verification" in comp:
-                comp["employee_count_verification"] = EnrichmentNormalizer.normalize_employee_count(comp["employee_count_verification"])
+                comp["employee_count_verification"] = EnrichmentNormalizer.normalize_employee_count(
+                    comp["employee_count_verification"]
+                )
             if "funding_amount" in comp:
-                comp["funding_amount"] = EnrichmentNormalizer.normalize_funding_amount(comp["funding_amount"])
+                comp["funding_amount"] = EnrichmentNormalizer.normalize_funding_amount(
+                    comp["funding_amount"]
+                )
             if "industry" in comp:
                 comp["raw_industry"] = comp["industry"]
                 comp["industry"] = EnrichmentNormalizer.normalize_industry(comp["industry"])
             if "funding_stage" in comp:
-                comp["funding_stage"] = EnrichmentNormalizer.normalize_funding_stage(comp["funding_stage"])
+                comp["funding_stage"] = EnrichmentNormalizer.normalize_funding_stage(
+                    comp["funding_stage"]
+                )
             if "technologies_used" in comp:
                 comp["raw_technologies_used"] = comp["technologies_used"]
                 # For now just keep them as is, but we store the raw
             if "buying_signals" in comp:
                 comp["raw_buying_signals"] = comp["buying_signals"]
-            
+
             if "social_profiles" in comp and isinstance(comp["social_profiles"], dict):
                 if "linkedin" in comp["social_profiles"]:
-                    comp["social_profiles"]["linkedin"] = EnrichmentNormalizer.normalize_linkedin_url(comp["social_profiles"]["linkedin"])
+                    comp["social_profiles"]["linkedin"] = (
+                        EnrichmentNormalizer.normalize_linkedin_url(
+                            comp["social_profiles"]["linkedin"]
+                        )
+                    )
 
         if "contact_enrichment" in data and isinstance(data["contact_enrichment"], dict):
-            for cid, cont in data["contact_enrichment"].items():
+            for _cid, cont in data["contact_enrichment"].items():
                 if isinstance(cont, dict):
                     if "linkedin" in cont:
-                        cont["linkedin"] = EnrichmentNormalizer.normalize_linkedin_url(cont["linkedin"])
-                        
+                        cont["linkedin"] = EnrichmentNormalizer.normalize_linkedin_url(
+                            cont["linkedin"]
+                        )
+
         return data

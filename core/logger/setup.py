@@ -76,11 +76,11 @@ def configure_logging() -> None:
 
     # ── Shared processors applied to every log record ──────────────────────
     shared_processors: list[Processor] = [
-        structlog.contextvars.merge_contextvars,        # Async-safe context (request-id etc.)
-        structlog.stdlib.add_logger_name,               # module name
-        structlog.stdlib.add_log_level,                 # level string
+        structlog.contextvars.merge_contextvars,  # Async-safe context (request-id etc.)
+        structlog.stdlib.add_logger_name,  # module name
+        structlog.stdlib.add_log_level,  # level string
         structlog.stdlib.PositionalArgumentsFormatter(),
-        structlog.processors.TimeStamper(fmt="iso"),    # ISO-8601 timestamp
+        structlog.processors.TimeStamper(fmt="iso"),  # ISO-8601 timestamp
         structlog.processors.StackInfoRenderer(),
         _add_app_context,
         _drop_color_message_key,

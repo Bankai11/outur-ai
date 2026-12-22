@@ -2,20 +2,24 @@
 
 from __future__ import annotations
 
-import base64
+from uuid import UUID
+
 import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from core.models.campaign import Campaign
+from agents.decision_engine.repository import DecisionRepository
 from core.models.company import Company
 from core.models.contact import Contact
+from core.models.sales_intelligence import SalesIntelligenceProfile
 
 
 @pytest.fixture(autouse=True)
 def override_db_dependency(app: FastAPI, db_session: AsyncSession) -> None:
     from api.deps import get_session
+
     app.dependency_overrides[get_session] = lambda: db_session
     yield
     app.dependency_overrides.pop(get_session, None)
@@ -40,7 +44,7 @@ async def test_campaign_api_flow(async_client: AsyncClient, db_session: AsyncSes
         industry="AI",
         score=90,
         tier="A",
-        source="scout"
+        source="scout",
     )
     db_session.add(company)
     await db_session.commit()
@@ -50,7 +54,7 @@ async def test_campaign_api_flow(async_client: AsyncClient, db_session: AsyncSes
         full_name="Alice Recruiter",
         job_title="Talent Manager",
         email="alice@outur.ai",
-        confidence_score=90
+        confidence_score=90,
     )
     db_session.add(contact)
     await db_session.commit()
@@ -84,6 +88,33 @@ async def test_campaign_api_flow(async_client: AsyncClient, db_session: AsyncSes
     assert "subject" in gen_data["data"][0]
     assert "body" in gen_data["data"][0]
 
+    # Drafts are listed with company and profile intelligence attached
+    profile = (
+        await db_session.execute(
+            select(SalesIntelligenceProfile).where(
+                SalesIntelligenceProfile.company_id == company.id
+            )
+        )
+    ).scalar_one()
+    profile.hiring_signals = [{"insight": "Hiring 5 engineers"}]
+    profile.pain_points = [{"pain_point": "Slow hiring"}]
+    profile.primary_trigger = "Hiring surge"
+    await db_session.commit()
+    drafts_response = await async_client.get(f"/api/v1/campaigns/{campaign_id}/drafts")
+    assert drafts_response.status_code == 200
+    draft = drafts_response.json()["data"][0]
+    assert draft["opportunity_score"] == 90
+    assert draft["hiring_signals"] == ["Hiring 5 engineers"]
+    assert draft["pain_points"] == ["Slow hiring"]
+    assert draft["primary_trigger"] == "Hiring surge"
+
+    # The decision engine reads the same records
+    context = await DecisionRepository(db_session).get_evaluation_context(
+        UUID(campaign_id), contact.id
+    )
+    assert context.opportunity_score == 90.0
+    assert context.buying_signals["pain_points"] == [{"pain_point": "Slow hiring"}]
+
     # 5. Export to CSV
     csv_response = await async_client.post(f"/api/v1/campaigns/{campaign_id}/export?format=csv")
     assert csv_response.status_code == 200
@@ -94,15 +125,19 @@ async def test_campaign_api_flow(async_client: AsyncClient, db_session: AsyncSes
     assert "alice@outur.ai" in csv_text
 
     # Export to Gmail
-    gmail_response = await async_client.post(f"/api/v1/campaigns/{campaign_id}/export?format=gmail_draft")
+    gmail_response = await async_client.post(
+        f"/api/v1/campaigns/{campaign_id}/export?format=gmail_draft"
+    )
     assert gmail_response.status_code == 200
     gmail_data = gmail_response.json()
     assert gmail_data["success"] is True
     assert len(gmail_data["data"]) == 1
     assert "raw" in gmail_data["data"][0]["message"]
-    
+
     # Export to Outlook
-    outlook_response = await async_client.post(f"/api/v1/campaigns/{campaign_id}/export?format=outlook_draft")
+    outlook_response = await async_client.post(
+        f"/api/v1/campaigns/{campaign_id}/export?format=outlook_draft"
+    )
     assert outlook_response.status_code == 200
     outlook_data = outlook_response.json()
     assert outlook_data["success"] is True

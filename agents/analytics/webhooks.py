@@ -12,7 +12,10 @@ from core.queue.client import get_redis_pool
 
 logger = logging.getLogger(__name__)
 
-async def enqueue_event_for_processing(payload: StandardEventPayload, provider_event_id: str) -> None:
+
+async def enqueue_event_for_processing(
+    payload: StandardEventPayload, provider_event_id: str
+) -> None:
     """Send a standardized event to the ARQ background worker."""
     redis = await get_redis_pool()
 
@@ -20,9 +23,10 @@ async def enqueue_event_for_processing(payload: StandardEventPayload, provider_e
     await redis.enqueue_job(
         "process_analytics_event",
         provider_event_id=str(provider_event_id),
-        event_dict=payload.model_dump()
+        event_dict=payload.model_dump(),
     )
     logger.info(f"Enqueued event {payload.event_type} for message {payload.provider_message_id}")
+
 
 class ResendParser:
     """Parses Resend webhook payloads."""
@@ -53,7 +57,7 @@ class ResendParser:
             provider_name="resend",
             provider_message_id=email_id,
             event_type=std_type,
-            occurred_at=datetime.now(UTC), # Resend payload often has created_at
+            occurred_at=datetime.now(UTC),  # Resend payload often has created_at
             raw_payload=raw_payload,
-            event_metadata={}
+            event_metadata={},
         )

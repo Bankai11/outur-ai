@@ -14,16 +14,17 @@ from api.deps import get_session
 log = logging.getLogger(__name__)
 router = APIRouter()
 
+
 @router.post("/webhooks/resend", status_code=status.HTTP_200_OK)
 async def analytics_resend_webhook(
     request: Request,
     session: AsyncSession = Depends(get_session),
-):
+) -> dict[str, str]:
     """Receive and enqueue Resend webhooks for the analytics engine."""
     try:
         payload = await request.json()
-    except Exception:
-        raise HTTPException(status_code=400, detail="Invalid JSON payload")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail="Invalid JSON payload") from e
 
     # 1. Record raw webhook
     svc = AnalyticsService(session)
@@ -42,9 +43,8 @@ async def analytics_resend_webhook(
 
 @router.get("/campaigns/{campaign_id}/stats", response_model=CampaignStats)
 async def get_campaign_analytics(
-    campaign_id: UUID,
-    session: AsyncSession = Depends(get_session)
-):
+    campaign_id: UUID, session: AsyncSession = Depends(get_session)
+) -> CampaignStats:
     """Retrieve up-to-date metrics for a campaign."""
     svc = AnalyticsService(session)
     stats = await svc.get_campaign_stats(campaign_id)

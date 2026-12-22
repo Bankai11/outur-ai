@@ -36,7 +36,7 @@ async def test_scout_agent_run_and_deduplicate(db_session: AsyncSession) -> None
         location="San Francisco",
         session=db_session,
     )
-    
+
     assert result["success"] is True
     companies = result["data"]["companies"]
     assert len(companies) > 0
@@ -66,7 +66,7 @@ async def test_scout_agent_run_and_deduplicate(db_session: AsyncSession) -> None
         location="San Francisco",
         session=db_session,
     )
-    
+
     assert result2["success"] is True
     assert result2["data"]["new_count"] == 0
     assert result2["data"]["updated_count"] >= (1 if stripe else 0)

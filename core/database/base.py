@@ -20,9 +20,9 @@ Example
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, func
+from sqlalchemy import DateTime
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -35,7 +35,7 @@ class Base(DeclarativeBase):
     """
 
     # SQLAlchemy 2.x type annotation map — extend as needed.
-    type_annotation_map: dict = {}  # type: ignore[type-arg]
+    type_annotation_map: dict = {}
 
 
 class TimestampMixin:
@@ -49,15 +49,15 @@ class TimestampMixin:
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
         nullable=False,
         doc="Timestamp when the record was first created (UTC).",
     )
 
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
         nullable=False,
         doc="Timestamp of the last update to this record (UTC).",
     )

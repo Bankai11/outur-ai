@@ -7,17 +7,18 @@ Create Date: 2026-07-02 06:40:19.466116+00:00
 
 from __future__ import annotations
 
-from typing import Sequence, Union
+from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
+from alembic import op
+
 # ── Revision identifiers (used by Alembic) ────────────────────────────────
 revision: str = "d7e9c7f76de1"
-down_revision: Union[str, None] = "9894f6abeee1"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = "9894f6abeee1"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
@@ -107,13 +108,31 @@ def upgrade() -> None:
     op.add_column("research_profiles", sa.Column("employees", sa.Integer(), nullable=True))
     op.add_column("research_profiles", sa.Column("revenue_estimated", sa.Text(), nullable=True))
     op.add_column("research_profiles", sa.Column("funding", sa.JSON(), nullable=True))
-    op.add_column("research_profiles", sa.Column("technologies_used", sa.JSON(), server_default='[]', nullable=False))
-    op.add_column("research_profiles", sa.Column("competitors", sa.JSON(), server_default='[]', nullable=False))
+    op.add_column(
+        "research_profiles",
+        sa.Column("technologies_used", sa.JSON(), server_default="[]", nullable=False),
+    )
+    op.add_column(
+        "research_profiles",
+        sa.Column("competitors", sa.JSON(), server_default="[]", nullable=False),
+    )
     op.add_column("research_profiles", sa.Column("hr_maturity", sa.Text(), nullable=True))
-    op.add_column("research_profiles", sa.Column("recent_news", sa.JSON(), server_default='[]', nullable=False))
-    op.add_column("research_profiles", sa.Column("ai_adoption_signals", sa.JSON(), server_default='[]', nullable=False))
-    op.add_column("research_profiles", sa.Column("why_now_score", sa.Integer(), server_default='0', nullable=False))
-    op.add_column("research_profiles", sa.Column("opportunity_score", sa.Integer(), server_default='0', nullable=False))
+    op.add_column(
+        "research_profiles",
+        sa.Column("recent_news", sa.JSON(), server_default="[]", nullable=False),
+    )
+    op.add_column(
+        "research_profiles",
+        sa.Column("ai_adoption_signals", sa.JSON(), server_default="[]", nullable=False),
+    )
+    op.add_column(
+        "research_profiles",
+        sa.Column("why_now_score", sa.Integer(), server_default="0", nullable=False),
+    )
+    op.add_column(
+        "research_profiles",
+        sa.Column("opportunity_score", sa.Integer(), server_default="0", nullable=False),
+    )
     op.drop_column("research_profiles", "outreach_angles")
     op.drop_column("research_profiles", "recommended_pitch")
     op.drop_column("research_profiles", "why_now")

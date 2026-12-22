@@ -1,19 +1,20 @@
 from abc import ABC, abstractmethod
-from typing import Dict, Any, Tuple
+from typing import Any
+
 
 class VerificationProvider(ABC):
     """
     Abstract base class for email verification providers.
     """
-    
+
     @abstractmethod
-    async def verify_email(self, email: str) -> Tuple[bool, Dict[str, Any]]:
+    async def verify_email(self, email: str) -> tuple[bool, dict[str, Any]]:
         """
         Verify an email address.
-        
+
         Args:
             email: The email address to verify.
-            
+
         Returns:
             Tuple containing:
             - is_valid (bool): True if the email is safe to send to (strict criteria).

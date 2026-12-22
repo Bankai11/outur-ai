@@ -11,12 +11,13 @@ logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 
+
 async def retry_async[T](
     func: Callable[[], Coroutine[Any, Any, T]],
     retries: int = 3,
     initial_delay: float = 1.0,
     backoff_factor: float = 2.0,
-    exceptions: tuple[type[Exception], ...] = (Exception,)
+    exceptions: tuple[type[Exception], ...] = (Exception,),
 ) -> T:
     """
     Execute an async function with exponential backoff retry.

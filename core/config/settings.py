@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from enum import StrEnum
 from functools import lru_cache
-from typing import Annotated
 
-from pydantic import AnyUrl, Field, PostgresDsn, field_validator, model_validator
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -55,7 +54,7 @@ class Settings(BaseSettings):
     app_secret_key: str = Field(default="CHANGE_ME", min_length=32)
 
     # ── Server ─────────────────────────────────────────────────────────────
-    host: str = Field(default="0.0.0.0")
+    host: str = Field(default="0.0.0.0")  # noqa: S104  # nosec B104
     port: int = Field(default=8000, ge=1, le=65535)
     workers: int = Field(default=1, ge=1)
     reload: bool = Field(default=False)
@@ -87,17 +86,12 @@ class Settings(BaseSettings):
     tavily_api_key: str = Field(default="", description="Tavily API key")
 
     # ── Webhooks & Integration Secrets ─────────────────────────────────────
-    resend_api_key: str = Field(
-        default="",
-        description="Resend API key"
-    )
+    resend_api_key: str = Field(default="", description="Resend API key")
     resend_webhook_signing_secret: str = Field(
-        default="", 
-        description="Signing secret for verifying Resend webhooks"
+        default="", description="Signing secret for verifying Resend webhooks"
     )
     api_auth_token: str = Field(
-        default="secret-api-token",
-        description="Token required for management API calls"
+        default="secret-api-token", description="Token required for management API calls"
     )
 
     # ── Authentication ─────────────────────────────────────────────────────
@@ -107,9 +101,7 @@ class Settings(BaseSettings):
     jwt_refresh_token_expire_days: int = Field(default=7, ge=1)
 
     # ── CORS ───────────────────────────────────────────────────────────────
-    cors_origins: list[str] = Field(
-        default=["http://localhost:3000", "http://localhost:8000"]
-    )
+    cors_origins: list[str] = Field(default=["http://localhost:3000", "http://localhost:8000"])
     cors_allow_credentials: bool = Field(default=True)
 
     # ── Computed Properties ────────────────────────────────────────────────
@@ -126,12 +118,12 @@ class Settings(BaseSettings):
         return self.app_env == Environment.TESTING
 
     @model_validator(mode="after")
-    def validate_production_secrets(self) -> "Settings":
+    def validate_production_secrets(self) -> Settings:
         """Enforce that placeholder secrets are replaced in production."""
         if self.is_production:
-            if self.app_secret_key == "CHANGE_ME":
+            if self.app_secret_key == "CHANGE_ME":  # noqa: S105  # nosec B105
                 raise ValueError("app_secret_key must be set in production")
-            if self.jwt_secret_key == "CHANGE_ME":
+            if self.jwt_secret_key == "CHANGE_ME":  # noqa: S105  # nosec B105
                 raise ValueError("jwt_secret_key must be set in production")
             if not self.gemini_api_key:
                 raise ValueError("gemini_api_key must be set in production")

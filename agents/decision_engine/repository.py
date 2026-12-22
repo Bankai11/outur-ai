@@ -15,7 +15,7 @@ from core.models.company import Company
 from core.models.contact import Contact
 from core.models.decision import RecipientLifecycle
 from core.models.execution import CampaignDelivery
-from core.models.research_profile import ResearchProfile
+from core.models.sales_intelligence import SalesIntelligenceProfile
 
 logger = logging.getLogger(__name__)
 
@@ -47,32 +47,34 @@ class DecisionRepository:
         company = None
         company_id = None
         company_context = {}
+        opportunity_score = 50.0  # neutral until the Scorer agent has rated the company
         if contact:
             company_id = contact.company_id
             company_stmt = select(Company).where(Company.id == company_id)
             company = (await self.db.execute(company_stmt)).scalars().first()
             if company:
+                if company.score is not None:
+                    opportunity_score = float(company.score)
                 company_context = {
                     "name": company.name,
                     "domain": company.domain,
                     "industry": company.industry,
-                    "size": company.size,
                     "location": company.location,
                 }
 
-        # 3. Fetch Research Profile
-        opportunity_score = 50.0
+        # 3. Fetch Sales Intelligence Profile
         buying_signals = {}
         if company_id:
-            profile_stmt = select(ResearchProfile).where(ResearchProfile.company_id == company_id)
+            profile_stmt = select(SalesIntelligenceProfile).where(
+                SalesIntelligenceProfile.company_id == company_id
+            )
             profile = (await self.db.execute(profile_stmt)).scalars().first()
             if profile:
-                opportunity_score = float(profile.opportunity_score)
                 buying_signals = {
                     "hiring": profile.hiring_signals,
-                    "pain_points": profile.public_pain_points,
-                    "tech": profile.technologies_used,
-                    "growth": profile.growth_indicators,
+                    "pain_points": profile.pain_points,
+                    "tech": profile.technology_stack,
+                    "growth": profile.buying_signals,
                 }
 
         # 4. Fetch Recipient Activity

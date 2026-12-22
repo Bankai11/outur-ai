@@ -1,13 +1,12 @@
 """AI Sales Brain - The autonomous, self-learning orchestrator."""
 
 import asyncio
-from datetime import datetime
 from typing import Any
 
-from core.logger import get_logger
-from agents.research.intelligence_engine import ResearchIntelligenceEngine
 from agents.followup.sequence_optimizer import SequenceOptimizer
 from agents.research.memory_consolidator import MemoryConsolidator
+from core.llm.base import BaseLLMProvider
+from core.logger import get_logger
 
 log = get_logger(__name__)
 
@@ -18,9 +17,8 @@ class SalesBrainOrchestrator:
     Implements the loop: Observe -> Research -> Think -> Plan -> Execute -> Measure -> Learn -> Repeat.
     """
 
-    def __init__(self, llm_provider):
+    def __init__(self, llm_provider: BaseLLMProvider) -> None:
         self.llm = llm_provider
-        self.intelligence_engine = ResearchIntelligenceEngine(llm_provider)
         self.sequence_optimizer = SequenceOptimizer(llm_provider)
         self.memory_consolidator = MemoryConsolidator(llm_provider)
 
@@ -30,34 +28,36 @@ class SalesBrainOrchestrator:
         This function should be called repeatedly by a background worker.
         """
         log.info(f"Running AI Sales Brain for contact: {contact_id}")
-        
+
         # 1. OBSERVE
         # Check inbound signals (e.g. webhooks, email replies)
         await self._observe(contact_id, session)
-        
+
         # 2. RESEARCH
         # Gather all data from LeadSourceOrchestrator and build ResearchProfile
         profile = await self._research(contact_id, session)
-        
+
         # 3. THINK
         # Calculate Opportunity Score and "Why Now" signals
         decision = await self._think(profile, session)
-        
+
         if not decision.get("should_proceed"):
-            log.info(f"Contact {contact_id} disqualified during THINK phase: {decision.get('reason')}")
+            log.info(
+                f"Contact {contact_id} disqualified during THINK phase: {decision.get('reason')}"
+            )
             return
 
         # 4. PLAN
         # Create Sequence via SequenceOptimizer and A/B Test rules
         sequence = await self._plan(contact_id, profile, session)
-        
+
         # 5. EXECUTE
         # Generate draft or send current sequence step
         await self._execute(sequence, session)
-        
+
         # 6. MEASURE
         # Wait for and record opens, clicks, replies, and bounces (handled via webhooks)
-        
+
         # 7. LEARN
         # Trigger MemoryConsolidator to update organizational knowledge
         await self._learn(session)

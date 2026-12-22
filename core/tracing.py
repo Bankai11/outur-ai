@@ -11,12 +11,13 @@ import structlog
 
 log = structlog.get_logger(__name__)
 
+
 @contextmanager
 def trace_execution(
     name: str,
     campaign_id: str | None = None,
     contact_id: str | None = None,
-    extra: dict[str, Any] | None = None
+    extra: dict[str, Any] | None = None,
 ) -> Generator[None, None, None]:
     """
     Context manager to track execution latencies and log structural timeline steps.
@@ -35,7 +36,7 @@ def trace_execution(
         campaign_id=campaign_id,
         contact_id=contact_id,
         correlation_id=correlation_id,
-        **extra_fields
+        **extra_fields,
     )
 
     try:
@@ -50,7 +51,7 @@ def trace_execution(
             correlation_id=correlation_id,
             elapsed_ms=elapsed_ms,
             error=str(exc),
-            **extra_fields
+            **extra_fields,
         )
         raise
 
@@ -62,5 +63,5 @@ def trace_execution(
         contact_id=contact_id,
         correlation_id=correlation_id,
         elapsed_ms=elapsed_ms,
-        **extra_fields
+        **extra_fields,
     )

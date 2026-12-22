@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from unittest.mock import patch
+
 import pytest
 
-from agents.researcher.providers.careers_page import CareersPageProvider
+from agents.researcher.providers.consolidated_contact import ConsolidatedContactProvider
 from core.llm.base import BaseLLMProvider
 
 
@@ -31,7 +32,9 @@ class MockLLMProvider(BaseLLMProvider):
 def clear_cache():
     """Clear sqlite cache table before each test to prevent cache pollution."""
     import sqlite3
+
     from core.utils.cache import get_cache
+
     db_path = get_cache().db_path
     with sqlite3.connect(db_path) as conn:
         conn.execute("DELETE FROM llm_cache")
@@ -42,15 +45,15 @@ def clear_cache():
 
 @pytest.mark.unit
 @pytest.mark.asyncio
-async def test_careers_page_provider_no_data() -> None:
+async def test_consolidated_provider_no_data() -> None:
     """
     Test that provider returns empty list when LLM returns no results.
     """
     mock_llm = MockLLMProvider(return_val=[])
-    with patch("agents.researcher.providers.base.get_llm_provider", return_value=mock_llm):
-        provider = CareersPageProvider()
+    with patch("core.llm.factory.get_llm_provider", return_value=mock_llm):
+        provider = ConsolidatedContactProvider()
         results = await provider.discover_contacts(company_name="Acme Corp")
-        
+
         assert len(results) == 0
         assert mock_llm.call_count == 1
         assert provider.metrics.failures == 0
@@ -58,7 +61,7 @@ async def test_careers_page_provider_no_data() -> None:
 
 @pytest.mark.unit
 @pytest.mark.asyncio
-async def test_careers_page_provider_native_confidence() -> None:
+async def test_consolidated_provider_native_confidence() -> None:
     """
     Test provider calculates confidence natively based on evidence and drops bad records.
     """
@@ -69,31 +72,31 @@ async def test_careers_page_provider_native_confidence() -> None:
             "email": "jane@acme.com",
             "evidence": [
                 {"source_url": "https://acme.com/team", "source_type": "Website"},
-                {"source_url": "https://linkedin.com/in/jane", "source_type": "LinkedIn"}
-            ]
+                {"source_url": "https://linkedin.com/in/jane", "source_type": "LinkedIn"},
+            ],
         },
         {
             "full_name": "John Smith",
             "job_title": "Recruiter",
-            "evidence": [] # No evidence, should be dropped
-        }
+            "evidence": [],  # No evidence, should be dropped
+        },
     ]
-    
+
     mock_llm = MockLLMProvider(return_val=mock_llm_response)
-    with patch("agents.researcher.providers.base.get_llm_provider", return_value=mock_llm):
-        provider = CareersPageProvider()
+    with patch("core.llm.factory.get_llm_provider", return_value=mock_llm):
+        provider = ConsolidatedContactProvider()
         results = await provider.discover_contacts(company_name="Acme Corp")
-        
+
         # Only 1 valid record should survive the strict evidence check
         assert len(results) == 1
         contact = results[0]
-        
+
         assert contact["full_name"] == "Jane Doe"
-        assert contact["source"] == "careers_page"
+        assert contact["source"] == "consolidated_contact"
         assert "confidence_score" in contact
         # Website (+25) + LinkedIn (+20) + Multiple Domains (+10) = 55
         assert contact["confidence_score"] == 55
-        
+
         # Test Metrics
         assert provider.metrics.average_confidence == 55.0
 
@@ -106,21 +109,21 @@ async def test_provider_caching() -> None:
         {
             "full_name": "Cached Contact",
             "job_title": "Manager",
-            "evidence": [{"source_url": "https://cached.com", "source_type": "Website"}]
+            "evidence": [{"source_url": "https://cached.com", "source_type": "Website"}],
         }
     ]
-    
+
     mock_llm = MockLLMProvider(return_val=mock_llm_response)
-    with patch("agents.researcher.providers.base.get_llm_provider", return_value=mock_llm):
-        provider = CareersPageProvider()
-        
+    with patch("core.llm.factory.get_llm_provider", return_value=mock_llm):
+        provider = ConsolidatedContactProvider()
+
         # First call (cache miss)
         results1 = await provider.discover_contacts(company_name="Cache Corp")
         assert len(results1) == 1
         assert mock_llm.call_count == 1
-        
+
         # Second call (cache hit)
         results2 = await provider.discover_contacts(company_name="Cache Corp")
         assert len(results2) == 1
         assert results2[0]["full_name"] == "Cached Contact"
-        assert mock_llm.call_count == 1 # Still 1!
+        assert mock_llm.call_count == 1  # Still 1!

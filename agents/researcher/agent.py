@@ -9,8 +9,8 @@ deduplicates, and saves contacts linked to the Company database table.
 from __future__ import annotations
 
 import asyncio
-from typing import Any
 import uuid
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,9 +29,17 @@ def validate_contact(c_data: dict[str, Any]) -> bool:
     """
     Validates a discovered contact profile.
     """
-    if not c_data.get("full_name") or not isinstance(c_data["full_name"], str) or not c_data["full_name"].strip():
+    if (
+        not c_data.get("full_name")
+        or not isinstance(c_data["full_name"], str)
+        or not c_data["full_name"].strip()
+    ):
         return False
-    if not c_data.get("job_title") or not isinstance(c_data["job_title"], str) or not c_data["job_title"].strip():
+    if (
+        not c_data.get("job_title")
+        or not isinstance(c_data["job_title"], str)
+        or not c_data["job_title"].strip()
+    ):
         return False
     return True
 
@@ -67,17 +75,11 @@ class ResearcherAgent:
         company = kwargs.get("company")
         session_param = kwargs.get("session")
 
-        errors: list[str] = []
-        raw_contacts: list[dict[str, Any]] = []
-
         try:
             if isinstance(session_param, AsyncSession):
                 # Use standard provided session
                 result = await self._execute_agent(
-                    company_id=company_id,
-                    company=company,
-                    session=session_param,
-                    commit=False
+                    company_id=company_id, company=company, session=session_param, commit=False
                 )
             else:
                 # Open a new transaction
@@ -87,7 +89,7 @@ class ResearcherAgent:
                             company_id=company_id,
                             company=company,
                             session=local_session,
-                            commit=True
+                            commit=True,
                         )
                     except Exception:
                         await local_session.rollback()
@@ -95,25 +97,13 @@ class ResearcherAgent:
             return result
         except NotFoundError as e:
             log.error("Company not found during research", error=e.detail)
-            return {
-                "success": False,
-                "data": {"contacts": []},
-                "errors": [e.detail]
-            }
+            return {"success": False, "data": {"contacts": []}, "errors": [e.detail]}
         except Exception as e:
             log.error("Failed to run Researcher Agent", error=str(e))
-            return {
-                "success": False,
-                "data": {"contacts": []},
-                "errors": [str(e)]
-            }
+            return {"success": False, "data": {"contacts": []}, "errors": [str(e)]}
 
     async def _execute_agent(
-        self,
-        company_id: Any,
-        company: Any,
-        session: AsyncSession,
-        commit: bool = True
+        self, company_id: Any, company: Any, session: AsyncSession, commit: bool = True
     ) -> dict[str, Any]:
         # 1. Resolve Company record
         company_obj = await resolve_company(company_id, session, company=company)
@@ -129,7 +119,7 @@ class ResearcherAgent:
                 log.info(
                     "Discovered careers page URL",
                     company=company_obj.name,
-                    careers_page=company_obj.careers_page
+                    careers_page=company_obj.careers_page,
                 )
         # 3. Query all providers in parallel
         raw_contacts: list[dict[str, Any]] = []
@@ -137,11 +127,11 @@ class ResearcherAgent:
             p.discover_contacts(company_name=company_obj.name, domain=company_obj.domain)
             for p in PROVIDERS
         ]
-        
+
         provider_results = await asyncio.gather(*tasks, return_exceptions=True)
         errors: list[str] = []
 
-        for provider, result in zip(PROVIDERS, provider_results):
+        for provider, result in zip(PROVIDERS, provider_results, strict=False):
             if isinstance(result, Exception):
                 err_msg = f"Provider {provider.name} failed: {result}"
                 log.error(err_msg, exc_info=result)
@@ -153,24 +143,30 @@ class ResearcherAgent:
         validated: list[dict[str, Any]] = []
         for raw in raw_contacts:
             if validate_contact(raw):
-                validated.append({
-                    "full_name": raw["full_name"].strip(),
-                    "job_title": raw["job_title"].strip(),
-                    "linkedin_url": raw.get("linkedin_url").strip() if raw.get("linkedin_url") else None,
-                    "email": raw.get("email").strip().lower() if raw.get("email") else None,
-                    "source_url": raw.get("source_url").strip() if raw.get("source_url") else None,
-                    "confidence_score": int(raw.get("confidence_score", 100)),
-                })
+                validated.append(
+                    {
+                        "full_name": raw["full_name"].strip(),
+                        "job_title": raw["job_title"].strip(),
+                        "linkedin_url": raw.get("linkedin_url").strip()
+                        if raw.get("linkedin_url")
+                        else None,
+                        "email": raw.get("email").strip().lower() if raw.get("email") else None,
+                        "source_url": raw.get("source_url").strip()
+                        if raw.get("source_url")
+                        else None,
+                        "confidence_score": int(raw.get("confidence_score", 100)),
+                    }
+                )
 
         # 5. Deduplicate and save
-        saved_contacts = await self._save_contacts(company_obj.id, validated, session, commit=commit)
+        saved_contacts = await self._save_contacts(
+            company_obj.id, validated, session, commit=commit
+        )
 
         return {
             "success": len(errors) == 0 or len(saved_contacts) > 0,
-            "data": {
-                "contacts": saved_contacts
-            },
-            "errors": errors
+            "data": {"contacts": saved_contacts},
+            "errors": errors,
         }
 
     async def _save_contacts(
@@ -178,7 +174,7 @@ class ResearcherAgent:
         company_id: uuid.UUID,
         contacts_data: list[dict[str, Any]],
         session: AsyncSession,
-        commit: bool = True
+        commit: bool = True,
     ) -> list[dict[str, Any]]:
         """
         Deduplicates contacts internally and against DB records for this company.
@@ -212,17 +208,34 @@ class ResearcherAgent:
             # Deduplicate check inside current batch
             if email and email.lower() in seen_emails:
                 # Resolve match from existing db_contacts
-                matching_db = next((c for c in db_contacts if c.email and c.email.lower() == email.lower()), None)
+                matching_db = next(
+                    (c for c in db_contacts if c.email and c.email.lower() == email.lower()), None
+                )
                 if matching_db:
                     await self._merge_contact(matching_db, item, session)
                 continue
             if linkedin and linkedin.lower() in seen_linkedin:
-                matching_db = next((c for c in db_contacts if c.linkedin_url and c.linkedin_url.lower() == linkedin.lower()), None)
+                matching_db = next(
+                    (
+                        c
+                        for c in db_contacts
+                        if c.linkedin_url and c.linkedin_url.lower() == linkedin.lower()
+                    ),
+                    None,
+                )
                 if matching_db:
                     await self._merge_contact(matching_db, item, session)
                 continue
             if (name.lower(), title.lower()) in seen_names_roles:
-                matching_db = next((c for c in db_contacts if c.full_name.lower() == name.lower() and c.job_title.lower() == title.lower()), None)
+                matching_db = next(
+                    (
+                        c
+                        for c in db_contacts
+                        if c.full_name.lower() == name.lower()
+                        and c.job_title.lower() == title.lower()
+                    ),
+                    None,
+                )
                 if matching_db:
                     await self._merge_contact(matching_db, item, session)
                 continue
@@ -242,32 +255,36 @@ class ResearcherAgent:
                 linkedin_url=linkedin,
                 email=email,
                 source_url=item["source_url"],
-                confidence_score=item["confidence_score"]
+                confidence_score=item["confidence_score"],
             )
             session.add(new_contact)
-            
+
             # Map entity to update its UUID on flush
-            saved_list.append({
-                "entity": new_contact,
-                "full_name": name,
-                "job_title": title,
-                "linkedin_url": linkedin,
-                "email": email,
-                "source_url": item["source_url"],
-                "confidence_score": item["confidence_score"]
-            })
+            saved_list.append(
+                {
+                    "entity": new_contact,
+                    "full_name": name,
+                    "job_title": title,
+                    "linkedin_url": linkedin,
+                    "email": email,
+                    "source_url": item["source_url"],
+                    "confidence_score": item["confidence_score"],
+                }
+            )
 
         # Append unmodified/merged existing contacts to returned payload
         for db_c in db_contacts:
-            saved_list.append({
-                "id": str(db_c.id),
-                "full_name": db_c.full_name,
-                "job_title": db_c.job_title,
-                "linkedin_url": db_c.linkedin_url,
-                "email": db_c.email,
-                "source_url": db_c.source_url,
-                "confidence_score": db_c.confidence_score
-            })
+            saved_list.append(
+                {
+                    "id": str(db_c.id),
+                    "full_name": db_c.full_name,
+                    "job_title": db_c.job_title,
+                    "linkedin_url": db_c.linkedin_url,
+                    "email": db_c.email,
+                    "source_url": db_c.source_url,
+                    "confidence_score": db_c.confidence_score,
+                }
+            )
 
         if commit:
             await session.commit()
@@ -284,7 +301,9 @@ class ResearcherAgent:
 
         return final_list
 
-    async def _merge_contact(self, existing: Contact, new_item: dict[str, Any], session: AsyncSession) -> None:
+    async def _merge_contact(
+        self, existing: Contact, new_item: dict[str, Any], session: AsyncSession
+    ) -> None:
         """Merge discovered fields into existing record."""
         modified = False
         if not existing.linkedin_url and new_item["linkedin_url"]:

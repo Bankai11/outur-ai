@@ -1,19 +1,26 @@
-import os
-import yaml
 from pathlib import Path
+
+import yaml
 from pydantic import BaseModel, Field
+
 
 class TriggerDefinition(BaseModel):
     event: str = Field(description="The event or signal (e.g., 'Hiring surge').")
     description: str = Field(description="Details on what this trigger looks like.")
-    relevance_to_product: str = Field(description="Why this trigger indicates they need the product.")
+    relevance_to_product: str = Field(
+        description="Why this trigger indicates they need the product."
+    )
+
 
 class PlaybookDefinition(BaseModel):
     name: str = Field(description="The name of the playbook (e.g., 'Growth Playbook').")
-    target_triggers: list[str] = Field(default_factory=list, description="Which triggers this playbook applies to.")
+    target_triggers: list[str] = Field(
+        default_factory=list, description="Which triggers this playbook applies to."
+    )
     messaging_strategy: str = Field(description="How to position the product for this playbook.")
     objection_handling: dict[str, str] = Field(default_factory=dict)
     cta_style: str = Field(description="What kind of call to action to use.")
+
 
 class BusinessProfile(BaseModel):
     company_name: str = Field(description="Name of the company running the outreach.")
@@ -37,11 +44,13 @@ class BusinessProfile(BaseModel):
     competitor_positioning: dict[str, str] = Field(default_factory=dict)
     messaging_guardrails: list[str] = Field(default_factory=list)
     forbidden_claims: list[str] = Field(default_factory=list)
-    
+
     triggers: list[TriggerDefinition] = Field(default_factory=list)
     playbooks: list[PlaybookDefinition] = Field(default_factory=list)
 
+
 _BUSINESS_PROFILE_INSTANCE = None
+
 
 def get_business_profile() -> BusinessProfile:
     """Load and return the BusinessProfile from kultrxp_brain.yaml or business_profile.yaml."""
@@ -62,7 +71,7 @@ def get_business_profile() -> BusinessProfile:
                     "No valid configuration (kultrxp_brain.yaml or business_profile.yaml) was found."
                 )
 
-    with open(profile_path, "r", encoding="utf-8") as f:
+    with open(profile_path, encoding="utf-8") as f:
         data = yaml.safe_load(f)
 
     if not data:

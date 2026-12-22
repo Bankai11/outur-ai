@@ -22,7 +22,7 @@ from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import APIRouter
-from fastapi.responses import ORJSONResponse
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from core.config import get_settings
@@ -37,6 +37,7 @@ settings = get_settings()
 # ─────────────────────────────────────────────────────────────────────────────
 # Response schemas
 # ─────────────────────────────────────────────────────────────────────────────
+
 
 class ComponentStatus(BaseModel):
     """Status of a single external dependency."""
@@ -60,6 +61,7 @@ class HealthResponse(BaseModel):
 # ─────────────────────────────────────────────────────────────────────────────
 # Endpoints
 # ─────────────────────────────────────────────────────────────────────────────
+
 
 @router.get(
     "/health",
@@ -99,7 +101,7 @@ async def health_check() -> HealthResponse:
         503: {"description": "One or more dependencies unavailable"},
     },
 )
-async def readiness_check() -> ORJSONResponse:
+async def readiness_check() -> JSONResponse:
     """
     Readiness endpoint.
 
@@ -133,6 +135,7 @@ async def readiness_check() -> ORJSONResponse:
     redis_latency = 0.0
     try:
         from core.queue.client import get_redis_pool
+
         redis_pool = await get_redis_pool()
         # Ping connection
         await redis_pool.ping()
@@ -173,5 +176,4 @@ async def readiness_check() -> ORJSONResponse:
         components=components,
     )
 
-    return ORJSONResponse(status_code=http_status, content=body.model_dump())
-
+    return JSONResponse(status_code=http_status, content=body.model_dump())

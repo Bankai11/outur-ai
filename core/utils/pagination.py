@@ -28,9 +28,8 @@ Cursor::
 from __future__ import annotations
 
 import base64
-from typing import Generic, TypeVar
+from typing import TypeVar
 
-from fastapi import Query
 from pydantic import BaseModel, Field
 
 T = TypeVar("T")
@@ -38,6 +37,7 @@ T = TypeVar("T")
 # ---------------------------------------------------------------------------
 # Offset Pagination
 # ---------------------------------------------------------------------------
+
 
 class OffsetParams(BaseModel):
     """
@@ -62,7 +62,7 @@ class OffsetParams(BaseModel):
         return self.page_size
 
 
-class PaginatedResponse(BaseModel, Generic[T]):
+class PaginatedResponse[T](BaseModel):
     """
     Standard envelope for offset-paginated list responses.
 
@@ -85,7 +85,7 @@ class PaginatedResponse(BaseModel, Generic[T]):
     has_prev: bool
 
     @classmethod
-    def create(cls, items: list[T], total: int, params: OffsetParams) -> "PaginatedResponse[T]":
+    def create(cls, items: list[T], total: int, params: OffsetParams) -> PaginatedResponse[T]:
         """Construct a PaginatedResponse from query results and params."""
         pages = max(1, -(-total // params.page_size))  # ceiling division
         return cls(
@@ -102,6 +102,7 @@ class PaginatedResponse(BaseModel, Generic[T]):
 # ---------------------------------------------------------------------------
 # Cursor Pagination
 # ---------------------------------------------------------------------------
+
 
 def encode_cursor(value: str) -> str:
     """Encode a raw cursor value to a URL-safe base64 string."""
@@ -121,11 +122,13 @@ class CursorParams(BaseModel):
     Clients should treat it as a black box.
     """
 
-    cursor: str | None = Field(default=None, description="Opaque pagination cursor from previous response.")
+    cursor: str | None = Field(
+        default=None, description="Opaque pagination cursor from previous response."
+    )
     limit: int = Field(default=20, ge=1, le=100, description="Number of items to return.")
 
 
-class CursorPage(BaseModel, Generic[T]):
+class CursorPage[T](BaseModel):
     """
     Cursor-paginated response envelope.
 
@@ -141,6 +144,6 @@ class CursorPage(BaseModel, Generic[T]):
     has_next: bool
 
     @classmethod
-    def create(cls, items: list[T], next_cursor: str | None) -> "CursorPage[T]":
+    def create(cls, items: list[T], next_cursor: str | None) -> CursorPage[T]:
         """Construct a CursorPage from items and the next cursor value."""
         return cls(items=items, next_cursor=next_cursor, has_next=next_cursor is not None)
