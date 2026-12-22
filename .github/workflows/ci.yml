@@ -155,7 +155,6 @@ jobs:
         run: |
           uv run pytest tests/integration/ -v \
             --tb=short \
-            -m integration \
             --no-cov
 
   # ───────────────────────────────────────────────────────────────────────────
