@@ -1,11 +1,13 @@
 import logging
 from typing import Any
+
 from agents.enrichment.models import EnrichmentResult
-from agents.enrichment.validation.normalizer import EnrichmentNormalizer
 from agents.enrichment.validation.confidence import ConfidenceEvaluator
+from agents.enrichment.validation.normalizer import EnrichmentNormalizer
 from agents.enrichment.validation.repair import EnrichmentRepairer
 
 log = logging.getLogger(__name__)
+
 
 class ValidationPipeline:
     """Orchestrates validation, normalization, and confidence scoring."""
@@ -17,21 +19,25 @@ class ValidationPipeline:
         Returns a strongly typed EnrichmentResult.
         """
         if not raw_data:
-            return EnrichmentResult(validation_status="failed", validation_errors=["No raw data provided."])
+            return EnrichmentResult(
+                validation_status="failed", validation_errors=["No raw data provided."]
+            )
 
         errors = []
         data_to_validate = raw_data
-        
+
         # 1. Basic structural check
         if isinstance(data_to_validate, str):
-            repaired = await EnrichmentRepairer.repair(data_to_validate, "Raw data is a string instead of JSON dictionary.")
+            repaired = await EnrichmentRepairer.repair(
+                data_to_validate, "Raw data is a string instead of JSON dictionary."
+            )
             if repaired:
                 data_to_validate = repaired
             else:
                 return EnrichmentResult(
                     raw_data={"raw": raw_data},
                     validation_status="failed",
-                    validation_errors=["Failed to parse raw text into JSON."]
+                    validation_errors=["Failed to parse raw text into JSON."],
                 )
 
         # 2. Normalize
@@ -60,7 +66,7 @@ class ValidationPipeline:
             err_msg = f"Schema validation error: {str(e)}"
             log.warning(err_msg)
             errors.append(err_msg)
-            
+
             # 5. Self-Repair on Schema Failure
             repaired = await EnrichmentRepairer.repair(data_to_validate, err_msg)
             if repaired:
@@ -77,7 +83,5 @@ class ValidationPipeline:
 
             # Total failure, return partial
             return EnrichmentResult(
-                raw_data=data_to_validate,
-                validation_status="failed",
-                validation_errors=errors
+                raw_data=data_to_validate, validation_status="failed", validation_errors=errors
             )

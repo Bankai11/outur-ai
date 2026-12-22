@@ -15,7 +15,7 @@ from core.models.analytics import CampaignMetrics, ProviderEvent
 class AnalyticsService:
     """Facade for the Analytics Subsystem."""
 
-    def __init__(self, db: AsyncSession):
+    def __init__(self, db: AsyncSession) -> None:
         self.db = db
         self.processor = EventProcessor(db)
         self.aggregator = MetricsAggregator(db)
@@ -26,7 +26,7 @@ class AnalyticsService:
             provider_name=provider,
             raw_payload=payload,
             received_at=datetime.now(UTC),
-            processed=False
+            processed=False,
         )
         self.db.add(event)
         await self.db.commit()
@@ -42,10 +42,21 @@ class AnalyticsService:
         if not metrics:
             return CampaignStats(
                 campaign_id=campaign_id,
-                total_sent=0, total_delivered=0, total_bounced=0, total_deferred=0,
-                total_opened=0, total_clicked=0, total_replied=0, total_meetings_booked=0,
-                total_unsubscribed=0, total_spam_complaints=0,
-                health_score=0.0, delivery_rate=0.0, open_rate=0.0, click_rate=0.0, reply_rate=0.0
+                total_sent=0,
+                total_delivered=0,
+                total_bounced=0,
+                total_deferred=0,
+                total_opened=0,
+                total_clicked=0,
+                total_replied=0,
+                total_meetings_booked=0,
+                total_unsubscribed=0,
+                total_spam_complaints=0,
+                health_score=0.0,
+                delivery_rate=0.0,
+                open_rate=0.0,
+                click_rate=0.0,
+                reply_rate=0.0,
             )
 
         return CampaignStats(
@@ -61,8 +72,8 @@ class AnalyticsService:
             total_unsubscribed=metrics.total_unsubscribed,
             total_spam_complaints=metrics.total_spam_complaints,
             health_score=metrics.health_score,
-            delivery_rate=0.0, # These could be fetched or re-calculated on the fly
+            delivery_rate=0.0,  # These could be fetched or re-calculated on the fly
             open_rate=0.0,
             click_rate=0.0,
-            reply_rate=0.0
+            reply_rate=0.0,
         )

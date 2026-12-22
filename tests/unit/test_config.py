@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pytest
 
-from core.config import Environment, Settings, get_settings
+from core.config import Environment, Settings
 
 
 @pytest.mark.unit

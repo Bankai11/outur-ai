@@ -4,10 +4,15 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from sqlalchemy import ForeignKey, Integer, String, JSON
+from typing import TYPE_CHECKING
+
+from sqlalchemy import JSON, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from core.models.base import AbstractModel
+
+if TYPE_CHECKING:
+    from core.models.company import Company
 
 
 class Contact(AbstractModel):
@@ -27,7 +32,7 @@ class Contact(AbstractModel):
     linkedin_url: Mapped[str | None] = mapped_column(String(255), nullable=True)
     email: Mapped[str | None] = mapped_column(String(255), nullable=True)
     confidence_score: Mapped[int] = mapped_column(Integer, default=100, nullable=False)
-    
+
     # Evidence & Verification Fields
     source_url: Mapped[str | None] = mapped_column(String(255), nullable=True)
     source_type: Mapped[str | None] = mapped_column(String(100), nullable=True)

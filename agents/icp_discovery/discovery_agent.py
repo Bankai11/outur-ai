@@ -1,7 +1,6 @@
 import json
-from typing import List, Dict, Any
 
-from agents.icp_discovery.schema import CampaignRequirements, RankedProspectList, RankedCompany
+from agents.icp_discovery.schema import CampaignRequirements, RankedCompany, RankedProspectList
 from core.llm import get_llm_provider
 from core.logger import get_logger
 from core.services.search.tavily_provider import TavilySearchProvider
@@ -9,7 +8,7 @@ from core.services.search.tavily_provider import TavilySearchProvider
 log = get_logger(__name__)
 
 DISCOVERY_QUERY_PROMPT = """
-You are an expert sales prospector. 
+You are an expert sales prospector.
 Given the following campaign requirements, generate 3 highly targeted search queries that can be used to find matching companies on the web.
 The search queries should focus on finding companies that fit the ICP (e.g., "fastest growing {{industry}} companies", "top {{industry}} companies hiring {{role}}", etc).
 
@@ -36,24 +35,32 @@ Raw Companies:
 Ensure you output EXACTLY in the schema requested. Return ONLY the JSON object conforming to the RankedProspectList schema.
 """
 
+
 class ICPDiscoveryAgent:
     """
     Finds and scores companies based on Campaign Requirements before they are saved to the database.
     """
-    def __init__(self):
+
+    def __init__(self) -> None:
         self.llm = get_llm_provider()
         self.search_provider = TavilySearchProvider()
 
-    async def discover_and_rank(self, requirements: CampaignRequirements, limit: int = 10) -> List[RankedCompany]:
+    async def discover_and_rank(
+        self, requirements: CampaignRequirements, limit: int = 10
+    ) -> list[RankedCompany]:
         """
         Discovers prospects using web search and ranks them against the ICP.
         """
         log.info("Starting ICP Discovery", reqs=requirements.model_dump())
 
         # 1. Generate Search Queries
-        query_prompt = DISCOVERY_QUERY_PROMPT.format(requirements=requirements.model_dump_json(indent=2))
+        query_prompt = DISCOVERY_QUERY_PROMPT.format(
+            requirements=requirements.model_dump_json(indent=2)
+        )
         try:
-            queries_json = await self.llm.generate_json(query_prompt, {"type": "array", "items": {"type": "string"}})
+            queries_json = await self.llm.generate_json(
+                query_prompt, {"type": "array", "items": {"type": "string"}}
+            )
             queries = queries_json if isinstance(queries_json, list) else []
             if not queries:
                 # Fallback query
@@ -74,7 +81,7 @@ class ICPDiscoveryAgent:
         if not raw_companies:
             log.warning("No companies discovered by search provider.")
             return []
-            
+
         # Deduplicate basic search results by URL
         seen_urls = set()
         unique_raw = []
@@ -83,22 +90,22 @@ class ICPDiscoveryAgent:
             if url and url not in seen_urls:
                 seen_urls.add(url)
                 unique_raw.append(rc)
-                
+
         # 3. ICP Ranking
         ranking_prompt = RANKING_PROMPT.format(
             requirements=requirements.model_dump_json(indent=2),
-            companies_json=json.dumps(unique_raw[:20], indent=2)  # Cap to avoid token limits
+            companies_json=json.dumps(unique_raw[:20], indent=2),  # Cap to avoid token limits
         )
-        
+
         try:
             # We use RankedProspectList schema
             schema = RankedProspectList.model_json_schema()
             ranked_json = await self.llm.generate_json(ranking_prompt, schema)
-            
+
             if not ranked_json or "companies" not in ranked_json:
                 log.error("Failed to parse ranked companies JSON.")
                 return []
-                
+
             ranked_prospects = [RankedCompany(**c) for c in ranked_json["companies"]]
         except Exception as e:
             log.error("Failed during ICP Ranking", error=str(e))
@@ -113,12 +120,12 @@ class ICPDiscoveryAgent:
                 continue
             if prospect.industry and prospect.industry in requirements.exclude_industries:
                 continue
-                
+
             selected.append(prospect)
-            
+
         # Sort by ICP match score and lead score
         selected.sort(key=lambda x: (x.icp_match_score, x.lead_score), reverse=True)
-        
+
         final_list = selected[:limit]
         log.info("ICP Discovery completed", discovered=len(final_list))
         return final_list

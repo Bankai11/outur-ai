@@ -28,8 +28,8 @@ async def startup(ctx: dict) -> None:
     ctx["llm_provider"] = get_llm_provider()
 
     # Register EventBus subscribers for decision evaluation
-    from core.event_bus import event_bus
     from agents.decision_engine.queue import on_analytics_event
+    from core.event_bus import event_bus
 
     for event_name in [
         "email_sent",
@@ -38,7 +38,7 @@ async def startup(ctx: dict) -> None:
         "email_clicked",
         "email_spam",
         "email_replied",
-        "email_bounced"
+        "email_bounced",
     ]:
         event_bus.subscribe(event_name, on_analytics_event)
 
@@ -57,6 +57,7 @@ class WorkerSettings:
     """
     ARQ settings class. The worker process looks for this class to configure itself.
     """
+
     functions = [
         run_brain_pipeline,
         send_email_job,
@@ -66,7 +67,71 @@ class WorkerSettings:
     ]
     cron_jobs = [
         # Run the brain batch processor every minute
-        cron(cron_process_batches, minute={0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59}),
+        cron(
+            cron_process_batches,
+            minute={
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16,
+                17,
+                18,
+                19,
+                20,
+                21,
+                22,
+                23,
+                24,
+                25,
+                26,
+                27,
+                28,
+                29,
+                30,
+                31,
+                32,
+                33,
+                34,
+                35,
+                36,
+                37,
+                38,
+                39,
+                40,
+                41,
+                42,
+                43,
+                44,
+                45,
+                46,
+                47,
+                48,
+                49,
+                50,
+                51,
+                52,
+                53,
+                54,
+                55,
+                56,
+                57,
+                58,
+                59,
+            },
+        ),
     ]
 
     on_startup = startup
@@ -76,7 +141,7 @@ class WorkerSettings:
 
     # Queue configuration
     max_jobs = 10
-    job_timeout = 300 # 5 minutes max per job
+    job_timeout = 300  # 5 minutes max per job
 
     # Let arq handle exceptions gracefully
     allow_abort_jobs = True

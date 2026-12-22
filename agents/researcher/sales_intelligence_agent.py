@@ -1,7 +1,7 @@
 """
 Sales Intelligence Agent
 
-Builds the SalesIntelligenceProfile by orchestrating the modular 
+Builds the SalesIntelligenceProfile by orchestrating the modular
 SalesIntelligenceEngine and persisting the results.
 """
 
@@ -13,14 +13,13 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from core.logger import get_logger
-from core.models.company import Company
-from core.models.contact import Contact
-from core.models.sales_intelligence import SalesIntelligenceProfile
-from core.utils.exceptions import NotFoundError
-from core.services.company_resolver import resolve_company
 from agents.research.sales_intelligence_engine import SalesIntelligenceEngine
 from core.database import async_session_factory
+from core.logger import get_logger
+from core.models.contact import Contact
+from core.models.sales_intelligence import SalesIntelligenceProfile
+from core.services.company_resolver import resolve_company
+from core.utils.exceptions import NotFoundError
 
 log = get_logger(__name__)
 
@@ -64,7 +63,7 @@ class SalesIntelligenceAgent:
                     company=company,
                     refresh=refresh,
                     session=session_param,
-                    commit=False
+                    commit=False,
                 )
             else:
                 async with async_session_factory() as local_session:
@@ -74,7 +73,7 @@ class SalesIntelligenceAgent:
                             company=company,
                             refresh=refresh,
                             session=local_session,
-                            commit=True
+                            commit=True,
                         )
                     except Exception:
                         await local_session.rollback()
@@ -82,18 +81,10 @@ class SalesIntelligenceAgent:
             return result
         except NotFoundError as e:
             log.error("Company not found during profiling", error=e.detail)
-            return {
-                "success": False,
-                "data": {},
-                "errors": [e.detail]
-            }
+            return {"success": False, "data": {}, "errors": [e.detail]}
         except Exception as e:
             log.error("Failed to run Sales Intelligence Agent", error=str(e))
-            return {
-                "success": False,
-                "data": {},
-                "errors": [str(e)]
-            }
+            return {"success": False, "data": {}, "errors": [str(e)]}
 
     async def _execute_agent(
         self,
@@ -101,7 +92,7 @@ class SalesIntelligenceAgent:
         company: Any,
         refresh: bool,
         session: AsyncSession,
-        commit: bool = True
+        commit: bool = True,
     ) -> dict[str, Any]:
         # 1. Resolve Company
         company_obj = await resolve_company(company_id, session, company=company)
@@ -112,7 +103,9 @@ class SalesIntelligenceAgent:
         contacts = list(contacts_res.scalars().all())
 
         # 2. Check Database Cache
-        profile_stmt = select(SalesIntelligenceProfile).where(SalesIntelligenceProfile.company_id == company_obj.id)
+        profile_stmt = select(SalesIntelligenceProfile).where(
+            SalesIntelligenceProfile.company_id == company_obj.id
+        )
         profile_res = await session.execute(profile_stmt)
         existing_profile = profile_res.scalar_one_or_none()
 
@@ -121,19 +114,25 @@ class SalesIntelligenceAgent:
             # Auto-invalidate logic based on company or contacts update times
             if company_obj.updated_at > existing_profile.last_verified_at:
                 is_invalidated = True
-                log.info("Invalidated cached profile: company has newer updates", company=company_obj.name)
+                log.info(
+                    "Invalidated cached profile: company has newer updates",
+                    company=company_obj.name,
+                )
 
             for contact in contacts:
                 if contact.updated_at > existing_profile.last_verified_at:
                     is_invalidated = True
-                    log.info("Invalidated cached profile: contact has newer updates", contact=contact.full_name)
+                    log.info(
+                        "Invalidated cached profile: contact has newer updates",
+                        contact=contact.full_name,
+                    )
 
         if existing_profile and not refresh and not is_invalidated:
             log.info("Returning cached SalesIntelligenceProfile from DB", company=company_obj.name)
             return {
                 "success": True,
                 "data": self._serialize_profile(existing_profile, str(company_obj.id)),
-                "errors": []
+                "errors": [],
             }
 
         # 3. Fetch Enrichment Data
@@ -142,12 +141,12 @@ class SalesIntelligenceAgent:
 
         # 4. Synthesize with Modular Engine
         engine = SalesIntelligenceEngine()
-        
+
         log.debug("Synthesizing modular sales intelligence", company=company_obj.name)
         profile_data = await engine.analyze_company(
             company_name=company_obj.name,
             domain=company_obj.domain,
-            enrichment_data=enrichment_data
+            enrichment_data=enrichment_data,
         )
 
         # 5. Save or update DB
@@ -161,8 +160,7 @@ class SalesIntelligenceAgent:
             session.add(existing_profile)
         else:
             new_profile = SalesIntelligenceProfile(
-                company_id=company_obj.id,
-                last_verified_at=last_ver
+                company_id=company_obj.id, last_verified_at=last_ver
             )
             for key, value in profile_data.items():
                 if hasattr(new_profile, key):
@@ -175,14 +173,16 @@ class SalesIntelligenceAgent:
             await session.flush()
 
         profile = existing_profile or new_profile
-        
+
         return {
             "success": True,
             "data": self._serialize_profile(profile, str(company_obj.id)),
-            "errors": errors
+            "errors": errors,
         }
 
-    def _serialize_profile(self, profile: SalesIntelligenceProfile, company_id: str) -> dict[str, Any]:
+    def _serialize_profile(
+        self, profile: SalesIntelligenceProfile, company_id: str
+    ) -> dict[str, Any]:
         """Convert ORM model to dictionary."""
         return {
             "company_id": company_id,
@@ -213,5 +213,7 @@ class SalesIntelligenceAgent:
             "recommended_playbook": profile.recommended_playbook,
             "confidence_score": profile.confidence_score,
             "supporting_sources": profile.supporting_sources,
-            "last_verified_at": profile.last_verified_at.isoformat() if profile.last_verified_at else None
+            "last_verified_at": profile.last_verified_at.isoformat()
+            if profile.last_verified_at
+            else None,
         }

@@ -1,11 +1,12 @@
 """Resend email provider implementation."""
 
-import resend
 from typing import Any
 
-from core.services.email.base import BaseEmailProvider
+import resend
+
 from core.config import get_settings
 from core.logger import get_logger
+from core.services.email.base import BaseEmailProvider
 
 log = get_logger(__name__)
 settings = get_settings()
@@ -14,29 +15,28 @@ settings = get_settings()
 if hasattr(settings, "resend_api_key") and settings.resend_api_key:
     resend.api_key = settings.resend_api_key
 
+
 class ResendProvider(BaseEmailProvider):
     """Email provider using Resend."""
-    
-    def __init__(self, api_key: str | None = None, from_email: str | None = None):
+
+    def __init__(self, api_key: str | None = None, from_email: str | None = None) -> None:
         self.api_key = api_key or getattr(settings, "resend_api_key", None)
-        self.from_email = from_email or getattr(settings, "resend_from_email", "onboarding@resend.dev")
+        self.from_email: str = (
+            from_email or getattr(settings, "resend_from_email", None) or "onboarding@resend.dev"
+        )
         if self.api_key:
             resend.api_key = self.api_key
-            
+
     async def send_email(
-        self,
-        to_email: str,
-        subject: str,
-        body: str,
-        reply_to: str | None = None
+        self, to_email: str, subject: str, body: str, reply_to: str | None = None
     ) -> dict[str, Any]:
         """Send an email using Resend API."""
         if not self.api_key:
             log.warning("RESEND_API_KEY not configured. Cannot send email.")
             return {"success": False, "message_id": None, "error": "RESEND_API_KEY not configured"}
-            
+
         try:
-            params: dict[str, Any] = {
+            params: resend.Emails.SendParams = {
                 "from": self.from_email,
                 "to": to_email,
                 "subject": subject,
@@ -44,25 +44,17 @@ class ResendProvider(BaseEmailProvider):
             }
             if reply_to:
                 params["reply_to"] = reply_to
-                
+
             email = resend.Emails.send(params)
-            
-            return {
-                "success": True,
-                "message_id": email.get("id"),
-                "error": None
-            }
+
+            return {"success": True, "message_id": email.get("id"), "error": None}
         except Exception as e:
             log.error("Failed to send email via Resend", error=str(e), to_email=to_email)
-            return {
-                "success": False,
-                "message_id": None,
-                "error": str(e)
-            }
-            
+            return {"success": False, "message_id": None, "error": str(e)}
+
     async def check_replies(self) -> list[dict[str, Any]]:
         """
-        Check for replies. 
+        Check for replies.
         For Resend, replies are typically handled via Inbound Webhooks rather than polling.
         So this returns empty, and the webhook endpoint handles it.
         """

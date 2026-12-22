@@ -37,7 +37,7 @@ async def test_scorer_agent_calculations(db_session: AsyncSession) -> None:
         job_title="HR Manager",
         email="alice@stripe.com",
         linkedin_url="https://linkedin.com/in/alice",
-        confidence_score=100
+        confidence_score=100,
     )
     db_session.add(contact1)
     await db_session.commit()

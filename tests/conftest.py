@@ -19,6 +19,7 @@ pytest.ini configures three markers:
 from __future__ import annotations
 
 import os
+
 # Force test environment variables before settings are imported/loaded
 os.environ["APP_ENV"] = "testing"
 os.environ["GEMINI_API_KEY"] = "test-key"
@@ -45,12 +46,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import StaticPool
 
 from core.config import Settings, get_settings
-from core.database import Base, get_async_session
-
+from core.database import Base
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Settings override
 # ─────────────────────────────────────────────────────────────────────────────
+
 
 @pytest.fixture(scope="session")
 def test_settings() -> Settings:
@@ -81,14 +82,15 @@ def test_settings() -> Settings:
 def mock_get_settings(test_settings: Settings):
     """Globally override get_settings for all tests to avoid loading local .env secrets."""
     from unittest.mock import patch
+
     with patch("core.config.get_settings", return_value=test_settings):
         yield
-
 
 
 # ─────────────────────────────────────────────────────────────────────────────
 # In-memory database (SQLite)
 # ─────────────────────────────────────────────────────────────────────────────
+
 
 @pytest_asyncio.fixture(scope="function")
 async def db_engine(test_settings: Settings) -> AsyncGenerator[Any, None]:
@@ -116,6 +118,7 @@ async def db_session(db_engine: Any) -> AsyncGenerator[AsyncSession, None]:
 # FastAPI app + HTTP client
 # ─────────────────────────────────────────────────────────────────────────────
 
+
 @pytest.fixture(scope="session")
 def app(test_settings: Settings) -> FastAPI:
     """
@@ -125,8 +128,8 @@ def app(test_settings: Settings) -> FastAPI:
     - get_settings → returns test_settings
     - get_session  → returns the in-memory db_session
     """
-    from api.main import create_app
     from api.deps import get_settings as dep_settings
+    from api.main import create_app
 
     application = create_app()
     application.dependency_overrides[dep_settings] = lambda: test_settings
@@ -147,4 +150,5 @@ async def async_client(app: FastAPI) -> AsyncGenerator[AsyncClient, None]:
 async def override_db_dependency(app: FastAPI, db_session: AsyncSession) -> None:
     """Override FastAPI get_session dependency with the in-memory test session."""
     from api.deps import get_session
+
     app.dependency_overrides[get_session] = lambda: db_session

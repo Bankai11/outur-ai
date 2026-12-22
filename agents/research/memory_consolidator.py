@@ -1,5 +1,6 @@
 """Agent for consolidating granular memories into higher-level strategic insights."""
 
+from core.llm.base import BaseLLMProvider
 from core.logger import get_logger
 
 log = get_logger(__name__)
@@ -11,7 +12,7 @@ class MemoryConsolidator:
     themes into Industry, Market, and Organization memories.
     """
 
-    def __init__(self, llm_provider):
+    def __init__(self, llm_provider: BaseLLMProvider) -> None:
         self.llm = llm_provider
 
     async def consolidate_industry_memory(self, industry_name: str) -> None:

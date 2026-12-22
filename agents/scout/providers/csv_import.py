@@ -38,7 +38,7 @@ class ManualCSVImportProvider(BaseDiscoveryProvider):
         if not csv_content and csv_file:
             if os.path.exists(csv_file):
                 log.info("Reading CSV from file path", path=csv_file)
-                with open(csv_file, mode="r", encoding="utf-8") as f:
+                with open(csv_file, encoding="utf-8") as f:
                     csv_content = f.read()
             else:
                 log.error("CSV file not found", path=csv_file)
@@ -51,15 +51,28 @@ class ManualCSVImportProvider(BaseDiscoveryProvider):
         # Parse CSV content
         results = []
         reader = csv.DictReader(io.StringIO(csv_content.strip()))
-        
+
         # Mapping variations of headers to standardized keys
         header_mapping = {
             "name": ("name", "company name", "company", "title", "organization"),
             "website": ("website", "url", "domain", "company website", "link"),
-            "linkedin_url": ("linkedin_url", "linkedin", "linkedin url", "linkedinurl", "linkedin page"),
+            "linkedin_url": (
+                "linkedin_url",
+                "linkedin",
+                "linkedin url",
+                "linkedinurl",
+                "linkedin page",
+            ),
             "industry": ("industry", "sector", "vertical"),
             "location": ("location", "city", "address", "geography", "country"),
-            "careers_page": ("careers_page", "careers", "jobs", "careers url", "careerspage", "careers page"),
+            "careers_page": (
+                "careers_page",
+                "careers",
+                "jobs",
+                "careers url",
+                "careerspage",
+                "careers page",
+            ),
         }
 
         for row in reader:
@@ -71,7 +84,7 @@ class ManualCSVImportProvider(BaseDiscoveryProvider):
                         if val:
                             normalized[target_key] = val
                         break
-            
+
             # Ensure company has at least a name
             if "name" in normalized and normalized["name"]:
                 normalized["source"] = self.name

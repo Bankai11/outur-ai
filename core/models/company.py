@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
-from sqlalchemy import String, Integer, JSON
+from typing import TYPE_CHECKING
+
+from sqlalchemy import JSON, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from core.models.base import AbstractModel
+
+if TYPE_CHECKING:
+    from core.models.contact import Contact
+    from core.models.sales_intelligence import SalesIntelligenceProfile
 
 
 class Company(AbstractModel):

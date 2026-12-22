@@ -3,19 +3,17 @@
 from __future__ import annotations
 
 import io
-from typing import Any
-import pytest
-from httpx import AsyncClient
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
+import pytest
 from fastapi import FastAPI
-from core.models.company import Company
+from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @pytest.fixture(autouse=True)
 def override_db_dependency(app: FastAPI, db_session: AsyncSession) -> None:
     from api.deps import get_session
+
     app.dependency_overrides[get_session] = lambda: db_session
     yield
     app.dependency_overrides.pop(get_session, None)
@@ -39,11 +37,7 @@ async def test_company_api_flow(async_client: AsyncClient, db_session: AsyncSess
     assert data["total"] == 0
 
     # 2. POST /api/v1/companies/discover -> run discover
-    discover_payload = {
-        "industry": "AI",
-        "location": "New York",
-        "limit": 10
-    }
+    discover_payload = {"industry": "AI", "location": "New York", "limit": 10}
     response = await async_client.post("/api/v1/companies/discover", json=discover_payload)
     assert response.status_code == 201
     res_data = response.json()
@@ -57,7 +51,7 @@ async def test_company_api_flow(async_client: AsyncClient, db_session: AsyncSess
     list_data = response.json()
     assert list_data["total"] > 0
     assert len(list_data["items"]) == list_data["total"]
-    
+
     first_company = list_data["items"][0]
     assert "id" in first_company
     assert "name" in first_company
@@ -69,9 +63,9 @@ async def test_company_api_flow(async_client: AsyncClient, db_session: AsyncSess
         "Name,Website,LinkedIn,Industry,Location\n"
         "CSV Corp,https://csv-corp.com,https://linkedin.com/company/csv-corp,Tech,San Francisco\n"
     )
-    
+
     files = {"file": ("companies.csv", io.BytesIO(csv_file_content.encode("utf-8")), "text/csv")}
-    
+
     response = await async_client.post("/api/v1/companies/discover/csv", files=files)
     assert response.status_code == 201
     csv_res = response.json()

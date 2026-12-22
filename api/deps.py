@@ -20,6 +20,7 @@ Usage
 
 from __future__ import annotations
 
+from collections.abc import AsyncGenerator
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
@@ -35,7 +36,8 @@ security = HTTPBearer()
 
 # ── Database session ───────────────────────────────────────────────────────
 
-async def get_session() -> AsyncSession:  # type: ignore[return]
+
+async def get_session() -> AsyncGenerator[AsyncSession, None]:
     """
     Yield a managed async database session.
 
@@ -48,6 +50,7 @@ async def get_session() -> AsyncSession:  # type: ignore[return]
 
 # ── Settings ───────────────────────────────────────────────────────────────
 
+
 def get_settings() -> Settings:
     """
     Return the cached application settings singleton.
@@ -59,6 +62,7 @@ def get_settings() -> Settings:
 
 
 # ── Authentication ─────────────────────────────────────────────────────────
+
 
 def get_api_key(
     credentials: HTTPAuthorizationCredentials = Depends(security),  # noqa: B008

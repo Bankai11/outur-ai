@@ -43,20 +43,20 @@ class CareersAnalyserProvider(BaseEnrichmentProvider):
             "raw_evidence": {
                 "open_roles": roles,
                 "technologies_found": techs,
-                "hiring_pain_points": pains
+                "hiring_pain_points": pains,
             },
             "insights": [
                 {
-                    "text": f"Active hiring identified for roles such as Senior Software Engineer (Backend) and Product Manager.",
-                    "source_url": f"https://{co_domain}/careers"
+                    "text": "Active hiring identified for roles such as Senior Software Engineer (Backend) and Product Manager.",
+                    "source_url": f"https://{co_domain}/careers",
                 },
                 {
-                    "text": f"Tech stack contains Python, FastAPI, PostgreSQL, AWS.",
-                    "source_url": f"https://{co_domain}/careers/jobs/eng-1"
+                    "text": "Tech stack contains Python, FastAPI, PostgreSQL, AWS.",
+                    "source_url": f"https://{co_domain}/careers/jobs/eng-1",
                 },
                 {
                     "text": f"Hiring pain point identified: {pains[0]}",
-                    "source_url": f"https://{co_domain}/careers/jobs/eng-1"
-                }
-            ]
+                    "source_url": f"https://{co_domain}/careers/jobs/eng-1",
+                },
+            ],
         }

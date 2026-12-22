@@ -1,13 +1,15 @@
 """Unit tests for the Autonomous Decision Engine."""
 
 from __future__ import annotations
-import pytest
-from datetime import datetime, timezone, timedelta
+
+from datetime import datetime
 from uuid import uuid4
 
-from agents.decision_engine.models import EvaluationContext, DecisionResult
+import pytest
+
+from agents.decision_engine.models import EvaluationContext
 from agents.decision_engine.rules import CampaignStateMachine, RuleEvaluator, StateTransitionError
-from agents.decision_engine.planner import ActionPlanner, ACTION_STATE_MAP
+
 
 def test_state_machine_valid_transitions():
     """Verify that allowed state transitions pass validation."""
@@ -24,10 +26,10 @@ def test_state_machine_invalid_transitions():
     """Verify that forbidden transitions raise StateTransitionError."""
     with pytest.raises(StateTransitionError):
         CampaignStateMachine.validate_transition("COMPLETED", "CREATED")
-        
+
     with pytest.raises(StateTransitionError):
         CampaignStateMachine.validate_transition("REPLIED", "RUNNING")
-        
+
     with pytest.raises(StateTransitionError):
         CampaignStateMachine.validate_transition("FAILED", "WAITING")
 
@@ -38,7 +40,7 @@ def test_rule_evaluator_meeting_booked():
         campaign_id=uuid4(),
         contact_id=uuid4(),
         current_state="WAITING",
-        recipient_activity={"meeting_booked": True}
+        recipient_activity={"meeting_booked": True},
     )
     evaluator = RuleEvaluator()
     res = evaluator.evaluate(ctx)
@@ -53,7 +55,7 @@ def test_rule_evaluator_bounce():
         campaign_id=uuid4(),
         contact_id=uuid4(),
         current_state="WAITING",
-        recipient_activity={"bounced_at": datetime.now().isoformat()}
+        recipient_activity={"bounced_at": datetime.now().isoformat()},
     )
     evaluator = RuleEvaluator()
     res = evaluator.evaluate(ctx)
@@ -68,7 +70,7 @@ def test_rule_evaluator_max_followups():
         campaign_id=uuid4(),
         contact_id=uuid4(),
         current_state="WAITING",
-        previous_emails_count=3 # Limit is 3
+        previous_emails_count=3,  # Limit is 3
     )
     evaluator = RuleEvaluator(config={"max_followups": 3})
     res = evaluator.evaluate(ctx)
@@ -84,7 +86,7 @@ def test_rule_evaluator_followup_needed():
         contact_id=uuid4(),
         current_state="WAITING",
         days_since_last_interaction=4.5,
-        previous_emails_count=1
+        previous_emails_count=1,
     )
     evaluator = RuleEvaluator(config={"followup_delay_days": 3})
     res = evaluator.evaluate(ctx)
@@ -99,7 +101,7 @@ def test_rule_evaluator_wait():
         contact_id=uuid4(),
         current_state="WAITING",
         days_since_last_interaction=1.5,
-        previous_emails_count=1
+        previous_emails_count=1,
     )
     evaluator = RuleEvaluator(config={"followup_delay_days": 3})
     res = evaluator.evaluate(ctx)

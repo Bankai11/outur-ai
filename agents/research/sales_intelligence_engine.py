@@ -5,12 +5,11 @@ Processes raw enrichment data into structured intelligence for companies.
 Refactored to support configurable outbound outreach via 4 modular LLM prompts.
 """
 
-import asyncio
 from typing import Any
 
+from core.config.business_profile import get_business_profile
 from core.llm import get_llm_provider
 from core.logger import get_logger
-from core.config.business_profile import get_business_profile
 
 log = get_logger(__name__)
 
@@ -26,10 +25,7 @@ class SalesIntelligenceEngine:
         self.profile = get_business_profile()
 
     async def analyze_company(
-        self,
-        company_name: str,
-        domain: str | None,
-        enrichment_data: dict[str, Any]
+        self, company_name: str, domain: str | None, enrichment_data: dict[str, Any]
     ) -> dict[str, Any]:
         """
         Orchestrates the 4-step intelligence generation pipeline.
@@ -37,8 +33,10 @@ class SalesIntelligenceEngine:
         log.info(f"Running modular sales intelligence pipeline for {company_name}")
 
         # Step 1: Research (Business Context & Signals)
-        business_context = await self._extract_business_context(company_name, domain, enrichment_data)
-        
+        business_context = await self._extract_business_context(
+            company_name, domain, enrichment_data
+        )
+
         # Step 2: Sales Intelligence (Pain points, initiatives, risks)
         sales_intel = await self._extract_sales_intelligence(company_name, business_context)
 
@@ -61,10 +59,15 @@ class SalesIntelligenceEngine:
         pain_points = profile_data.get("pain_points", [])
         avg_pain_conf = sum(p.get("confidence", 0) for p in pain_points) / max(len(pain_points), 1)
         profile_data["confidence_score"] = int(avg_pain_conf) if pain_points else 50
-        
+
         # Collect sources
         sources = set()
-        for key in ["hiring_signals", "buying_signals", "digital_transformation_signals", "recent_news"]:
+        for key in [
+            "hiring_signals",
+            "buying_signals",
+            "digital_transformation_signals",
+            "recent_news",
+        ]:
             for item in profile_data.get(key, []):
                 if isinstance(item, dict) and "source_url" in item:
                     sources.add(item["source_url"])
@@ -74,7 +77,9 @@ class SalesIntelligenceEngine:
 
         return profile_data
 
-    async def _extract_business_context(self, company_name: str, domain: str | None, enrichment_data: dict[str, Any]) -> dict[str, Any]:
+    async def _extract_business_context(
+        self, company_name: str, domain: str | None, enrichment_data: dict[str, Any]
+    ) -> dict[str, Any]:
         schema = {
             "type": "OBJECT",
             "properties": {
@@ -90,19 +95,13 @@ class SalesIntelligenceEngine:
                     "type": "ARRAY",
                     "items": {
                         "type": "OBJECT",
-                        "properties": {
-                            "title": {"type": "STRING"},
-                            "url": {"type": "STRING"}
-                        },
-                        "required": ["title", "url"]
-                    }
+                        "properties": {"title": {"type": "STRING"}, "url": {"type": "STRING"}},
+                        "required": ["title", "url"],
+                    },
                 },
                 "recent_funding": {
                     "type": "OBJECT",
-                    "properties": {
-                        "amount": {"type": "STRING"},
-                        "date": {"type": "STRING"}
-                    }
+                    "properties": {"amount": {"type": "STRING"}, "date": {"type": "STRING"}},
                 },
                 "hiring_signals": {
                     "type": "ARRAY",
@@ -110,10 +109,10 @@ class SalesIntelligenceEngine:
                         "type": "OBJECT",
                         "properties": {
                             "insight": {"type": "STRING"},
-                            "source_url": {"type": "STRING"}
+                            "source_url": {"type": "STRING"},
                         },
-                        "required": ["insight"]
-                    }
+                        "required": ["insight"],
+                    },
                 },
                 "buying_signals": {
                     "type": "ARRAY",
@@ -121,10 +120,10 @@ class SalesIntelligenceEngine:
                         "type": "OBJECT",
                         "properties": {
                             "insight": {"type": "STRING"},
-                            "source_url": {"type": "STRING"}
+                            "source_url": {"type": "STRING"},
                         },
-                        "required": ["insight"]
-                    }
+                        "required": ["insight"],
+                    },
                 },
                 "digital_transformation_signals": {
                     "type": "ARRAY",
@@ -132,13 +131,18 @@ class SalesIntelligenceEngine:
                         "type": "OBJECT",
                         "properties": {
                             "insight": {"type": "STRING"},
-                            "source_url": {"type": "STRING"}
+                            "source_url": {"type": "STRING"},
                         },
-                        "required": ["insight"]
-                    }
-                }
+                        "required": ["insight"],
+                    },
+                },
             },
-            "required": ["executive_summary", "technology_stack", "hiring_signals", "buying_signals"]
+            "required": [
+                "executive_summary",
+                "technology_stack",
+                "hiring_signals",
+                "buying_signals",
+            ],
         }
 
         # Provide the list of configured triggers to help the LLM identify one
@@ -156,10 +160,12 @@ class SalesIntelligenceEngine:
             "hiring_signals": [],
             "buying_signals": [],
             "digital_transformation_signals": [],
-            "recent_news": []
+            "recent_news": [],
         }
 
-    async def _extract_sales_intelligence(self, company_name: str, business_context: dict[str, Any]) -> dict[str, Any]:
+    async def _extract_sales_intelligence(
+        self, company_name: str, business_context: dict[str, Any]
+    ) -> dict[str, Any]:
         schema = {
             "type": "OBJECT",
             "properties": {
@@ -172,10 +178,10 @@ class SalesIntelligenceEngine:
                         "type": "OBJECT",
                         "properties": {
                             "title": {"type": "STRING"},
-                            "reasoning": {"type": "STRING"}
+                            "reasoning": {"type": "STRING"},
                         },
-                        "required": ["title", "reasoning"]
-                    }
+                        "required": ["title", "reasoning"],
+                    },
                 },
                 "communication_style": {"type": "STRING"},
                 "risk_assessment": {"type": "STRING"},
@@ -188,18 +194,28 @@ class SalesIntelligenceEngine:
                             "pain_point": {"type": "STRING"},
                             "confidence": {"type": "INTEGER", "description": "0-100"},
                             "supporting_evidence": {"type": "STRING"},
-                            "reasoning": {"type": "STRING"}
+                            "reasoning": {"type": "STRING"},
                         },
-                        "required": ["pain_point", "confidence", "supporting_evidence", "reasoning"]
+                        "required": [
+                            "pain_point",
+                            "confidence",
+                            "supporting_evidence",
+                            "reasoning",
+                        ],
                     },
-                    "description": "Inferred business or HR pain points."
+                    "description": "Inferred business or HR pain points.",
                 },
                 "primary_trigger": {
                     "type": "STRING",
-                    "description": "The single most compelling reason to reach out right now, selected from the business context signals."
-                }
+                    "description": "The single most compelling reason to reach out right now, selected from the business context signals.",
+                },
             },
-            "required": ["pain_points", "potential_decision_makers", "sales_opportunity_summary", "primary_trigger"]
+            "required": [
+                "pain_points",
+                "potential_decision_makers",
+                "sales_opportunity_summary",
+                "primary_trigger",
+            ],
         }
 
         prompt = (
@@ -213,10 +229,12 @@ class SalesIntelligenceEngine:
             "pain_points": [],
             "potential_decision_makers": [],
             "sales_opportunity_summary": "",
-            "primary_trigger": ""
+            "primary_trigger": "",
         }
 
-    async def _map_product_value(self, company_name: str, business_context: dict[str, Any], sales_intel: dict[str, Any]) -> dict[str, Any]:
+    async def _map_product_value(
+        self, company_name: str, business_context: dict[str, Any], sales_intel: dict[str, Any]
+    ) -> dict[str, Any]:
         schema = {
             "type": "OBJECT",
             "properties": {
@@ -228,22 +246,27 @@ class SalesIntelligenceEngine:
                             "use_case": {"type": "STRING"},
                             "value_prop": {"type": "STRING"},
                             "reasoning": {"type": "STRING"},
-                            "confidence": {"type": "INTEGER", "description": "0-100"}
+                            "confidence": {"type": "INTEGER", "description": "0-100"},
                         },
-                        "required": ["use_case", "value_prop", "reasoning", "confidence"]
+                        "required": ["use_case", "value_prop", "reasoning", "confidence"],
                     },
-                    "description": f"Map company pain points to {self.profile.product_name} use cases."
+                    "description": f"Map company pain points to {self.profile.product_name} use cases.",
                 },
                 "recommended_playbook": {
                     "type": "STRING",
-                    "description": "The exact name of the best playbook to use based on the primary_trigger."
-                }
+                    "description": "The exact name of the best playbook to use based on the primary_trigger.",
+                },
             },
-            "required": ["product_value_mapping", "recommended_playbook"]
+            "required": ["product_value_mapping", "recommended_playbook"],
         }
 
-        playbook_details = "\n".join([f"- {p.name}: {p.messaging_strategy} (Triggers: {p.target_triggers})" for p in self.profile.playbooks])
-        
+        playbook_details = "\n".join(
+            [
+                f"- {p.name}: {p.messaging_strategy} (Triggers: {p.target_triggers})"
+                for p in self.profile.playbooks
+            ]
+        )
+
         prompt = (
             f"{self.profile.product_name} is a platform focusing on: {self.profile.elevator_pitch}\n"
             f"Core pain points solved: {', '.join(self.profile.core_pain_points_solved)}\n"
@@ -257,7 +280,13 @@ class SalesIntelligenceEngine:
         result = await self.llm.generate_json(prompt, schema)
         return result or {"product_value_mapping": [], "recommended_playbook": ""}
 
-    async def _generate_outreach_intelligence(self, company_name: str, business_context: dict[str, Any], sales_intel: dict[str, Any], product_mapping: dict[str, Any]) -> dict[str, Any]:
+    async def _generate_outreach_intelligence(
+        self,
+        company_name: str,
+        business_context: dict[str, Any],
+        sales_intel: dict[str, Any],
+        product_mapping: dict[str, Any],
+    ) -> dict[str, Any]:
         schema = {
             "type": "OBJECT",
             "properties": {
@@ -271,15 +300,20 @@ class SalesIntelligenceEngine:
                         "recommended_email_length": {"type": "STRING"},
                         "recommended_cta": {"type": "STRING"},
                         "topics_to_avoid": {"type": "ARRAY", "items": {"type": "STRING"}},
-                        "topics_to_emphasize": {"type": "ARRAY", "items": {"type": "STRING"}}
+                        "topics_to_emphasize": {"type": "ARRAY", "items": {"type": "STRING"}},
                     },
                     "required": [
-                        "best_opening_sentence", "relevant_achievement", "relevant_pain_point",
-                        "recommended_tone", "recommended_cta", "topics_to_avoid", "topics_to_emphasize"
-                    ]
+                        "best_opening_sentence",
+                        "relevant_achievement",
+                        "relevant_pain_point",
+                        "recommended_tone",
+                        "recommended_cta",
+                        "topics_to_avoid",
+                        "topics_to_emphasize",
+                    ],
                 }
             },
-            "required": ["outreach_intelligence"]
+            "required": ["outreach_intelligence"],
         }
 
         prompt = (
@@ -303,6 +337,6 @@ class SalesIntelligenceEngine:
                 "recommended_email_length": "Short",
                 "recommended_cta": "Open to a brief chat?",
                 "topics_to_avoid": self.profile.forbidden_claims,
-                "topics_to_emphasize": []
+                "topics_to_emphasize": [],
             }
         }

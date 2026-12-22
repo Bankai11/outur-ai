@@ -11,10 +11,11 @@ from core.models.analytics import CampaignMetrics, EmailEvent
 
 logger = logging.getLogger(__name__)
 
+
 class MetricsAggregator:
     """Aggregates individual events into campaign-level metrics."""
 
-    def __init__(self, db: AsyncSession):
+    def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
     async def aggregate_campaign(self, campaign_id: UUID) -> None:
@@ -22,10 +23,7 @@ class MetricsAggregator:
 
         # 1. Get counts for each event type
         result = await self.db.execute(
-            select(
-                EmailEvent.event_type,
-                func.count(EmailEvent.id).label("count")
-            )
+            select(EmailEvent.event_type, func.count(EmailEvent.id).label("count"))
             .where(EmailEvent.campaign_id == campaign_id)
             .group_by(EmailEvent.event_type)
         )
@@ -34,11 +32,11 @@ class MetricsAggregator:
 
         # 2. Get total sent from deliveries
         from core.models.execution import CampaignDelivery
+
         sent_result = await self.db.execute(
-            select(func.count(CampaignDelivery.id))
-            .where(
+            select(func.count(CampaignDelivery.id)).where(
                 CampaignDelivery.campaign_id == campaign_id,
-                CampaignDelivery.status.in_(["sent", "delivered"])
+                CampaignDelivery.status.in_(["sent", "delivered"]),
             )
         )
         total_sent = sent_result.scalar() or 0

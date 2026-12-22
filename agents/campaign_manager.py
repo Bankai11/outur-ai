@@ -8,11 +8,10 @@ company research profiles, and exports them to CSV, Gmail Draft MIME, and Outloo
 from __future__ import annotations
 
 import base64
-from email.message import EmailMessage
 import io
-import json
-from typing import Any
 import uuid
+from email.message import EmailMessage
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -35,15 +34,14 @@ EMAIL_SCHEMA = {
     "type": "OBJECT",
     "properties": {
         "subject": {"type": "STRING", "description": "Subject line for the outreach cold email."},
-        "body": {"type": "STRING", "description": "Body content for the outreach cold email."}
+        "body": {"type": "STRING", "description": "Body content for the outreach cold email."},
     },
-    "required": ["subject", "body"]
+    "required": ["subject", "body"],
 }
 
 
 async def generate_outreach_drafts(
-    campaign_id: uuid.UUID,
-    session: AsyncSession
+    campaign_id: uuid.UUID, session: AsyncSession
 ) -> list[OutreachDraft]:
     """
     Generate cold outreach email drafts for all selected contacts in a campaign.
@@ -80,11 +78,15 @@ async def generate_outreach_drafts(
             continue
 
         # Load Research Profile (generate on the fly if missing)
-        profile_stmt = select(SalesIntelligenceProfile).where(SalesIntelligenceProfile.company_id == company.id)
+        profile_stmt = select(SalesIntelligenceProfile).where(
+            SalesIntelligenceProfile.company_id == company.id
+        )
         profile_res = await session.execute(profile_stmt)
         profile = profile_res.scalar_one_or_none()
         if not profile:
-            log.info("SalesIntelligenceProfile missing; generating dynamically", company=company.name)
+            log.info(
+                "SalesIntelligenceProfile missing; generating dynamically", company=company.name
+            )
             profile_agent = SalesIntelligenceAgent()
             agent_res = await profile_agent.run(company_id=company.id, session=session)
             if agent_res["success"]:
@@ -101,14 +103,16 @@ async def generate_outreach_drafts(
             pain_point = outreach.get("relevant_pain_point", "")
             cta = outreach.get("recommended_cta", "")
             tone = outreach.get("recommended_tone", profile_config.email_tone)
-            
+
             # Fetch Playbook and Trigger context from Sales Intelligence
             primary_trigger = getattr(profile, "primary_trigger", "General Outreach")
             playbook_name = getattr(profile, "recommended_playbook", "General")
-            
+
             # Look up Playbook Details from config
             playbook = next((p for p in profile_config.playbooks if p.name == playbook_name), None)
-            playbook_strategy = playbook.messaging_strategy if playbook else "Pitch the product naturally."
+            playbook_strategy = (
+                playbook.messaging_strategy if playbook else "Pitch the product naturally."
+            )
             playbook_cta = playbook.cta_style if playbook else "Ask for a quick chat."
 
             prompt = (
@@ -148,10 +152,10 @@ async def generate_outreach_drafts(
         else:
             subject = email_data["subject"]
             body = email_data["body"]
-            
+
         # 1st QA Pass
         qa_report = await qa_engine.evaluate_email(subject, body, contact, company, profile)
-        
+
         # Regeneration logic
         if not qa_report.get("approved"):
             log.info("QA failed, regenerating email once", issues=qa_report.get("issues"))
@@ -167,7 +171,7 @@ async def generate_outreach_drafts(
             if email_data_regen:
                 subject = email_data_regen["subject"]
                 body = email_data_regen["body"]
-                
+
                 # 2nd QA Pass
                 qa_report = await qa_engine.evaluate_email(subject, body, contact, company, profile)
 
@@ -177,8 +181,7 @@ async def generate_outreach_drafts(
 
         # Check if draft already exists to avoid duplicates
         existing_stmt = select(OutreachDraft).where(
-            (OutreachDraft.campaign_id == campaign.id) &
-            (OutreachDraft.contact_id == contact.id)
+            (OutreachDraft.campaign_id == campaign.id) & (OutreachDraft.contact_id == contact.id)
         )
         existing_res = await session.execute(existing_stmt)
         existing_draft = existing_res.scalar_one_or_none()
@@ -203,7 +206,7 @@ async def generate_outreach_drafts(
                 qa_score=qa_score,
                 qa_report=qa_report,
                 primary_trigger=primary_trigger,
-                playbook_used=playbook_name
+                playbook_used=playbook_name,
             )
             session.add(new_draft)
             generated_drafts.append(new_draft)
@@ -216,9 +219,7 @@ async def generate_outreach_drafts(
 
 
 async def export_campaign_drafts(
-    campaign_id: uuid.UUID,
-    export_format: str,
-    session: AsyncSession
+    campaign_id: uuid.UUID, export_format: str, session: AsyncSession
 ) -> Any:
     """
     Export cold outreach email drafts for a campaign into various formats.
@@ -234,7 +235,9 @@ async def export_campaign_drafts(
     drafts = list(drafts_res.scalars().all())
 
     if not drafts:
-        raise ValidationError("Campaign has no generated outreach drafts to export. Call generate first.")
+        raise ValidationError(
+            "Campaign has no generated outreach drafts to export. Call generate first."
+        )
 
     # We need contact details for mapping emails/names
     contact_ids = [d.contact_id for d in drafts]
@@ -243,7 +246,9 @@ async def export_campaign_drafts(
     contacts_map = {c.id: c for c in contact_res.scalars().all()}
 
     # We also need company names
-    company_stmt = select(Company).where(Company.id.in_([c.company_id for c in contacts_map.values()]))
+    company_stmt = select(Company).where(
+        Company.id.in_([c.company_id for c in contacts_map.values()])
+    )
     company_res = await session.execute(company_stmt)
     companies_map = {co.id: co for co in company_res.scalars().all()}
 
@@ -251,6 +256,7 @@ async def export_campaign_drafts(
 
     if format_clean == "csv":
         import csv
+
         output = io.StringIO()
         writer = csv.writer(output)
         writer.writerow(["Contact Name", "Email", "Company", "Subject", "Body"])
@@ -268,13 +274,13 @@ async def export_campaign_drafts(
         for d in drafts:
             c = contacts_map.get(d.contact_id)
             c_email = c.email if c else "recipient@company.com"
-            
+
             # Formulate raw MIME RFC 822 email message
             mime_msg = EmailMessage()
             mime_msg["To"] = c_email
             mime_msg["Subject"] = d.subject
             mime_msg.set_content(d.body)
-            
+
             # Base64url encode the MIME payload as required by Google APIs
             raw_bytes = base64.urlsafe_b64encode(mime_msg.as_bytes())
             raw_str = raw_bytes.decode("utf-8")
@@ -286,31 +292,23 @@ async def export_campaign_drafts(
         for d in drafts:
             c = contacts_map.get(d.contact_id)
             c_email = c.email if c else "recipient@company.com"
-            outlook_payloads.append({
-                "subject": d.subject,
-                "body": {
-                    "contentType": "Text",
-                    "content": d.body
-                },
-                "toRecipients": [
-                    {
-                        "emailAddress": {
-                            "address": c_email
-                        }
-                    }
-                ]
-            })
+            outlook_payloads.append(
+                {
+                    "subject": d.subject,
+                    "body": {"contentType": "Text", "content": d.body},
+                    "toRecipients": [{"emailAddress": {"address": c_email}}],
+                }
+            )
         return outlook_payloads
 
     else:
-        raise ValidationError(f"Unsupported export format '{export_format}'. Supported formats: csv, gmail_draft, outlook_draft.")
+        raise ValidationError(
+            f"Unsupported export format '{export_format}'. Supported formats: csv, gmail_draft, outlook_draft."
+        )
 
 
 async def generate_followup_draft(
-    campaign_id: uuid.UUID,
-    contact_id: uuid.UUID,
-    action_type: str,
-    session: AsyncSession
+    campaign_id: uuid.UUID, contact_id: uuid.UUID, action_type: str, session: AsyncSession
 ) -> OutreachDraft:
     """
     Generate a follow-up outreach email draft for a specific contact using campaign context
@@ -320,21 +318,24 @@ async def generate_followup_draft(
     contact = await session.get(Contact, contact_id)
     if not contact:
         raise NotFoundError("Contact", contact_id)
-        
+
     # 2. Fetch Company
     company = await session.get(Company, contact.company_id)
     if not company:
         raise NotFoundError("Company", contact.company_id)
 
     # 3. Fetch Sales Intelligence Profile
-    profile_stmt = select(SalesIntelligenceProfile).where(SalesIntelligenceProfile.company_id == company.id)
+    profile_stmt = select(SalesIntelligenceProfile).where(
+        SalesIntelligenceProfile.company_id == company.id
+    )
     profile = (await session.execute(profile_stmt)).scalar_one_or_none()
 
     # 4. Fetch Previous Outreach Drafts to get thread history
-    stmt = select(OutreachDraft).where(
-        OutreachDraft.campaign_id == campaign_id,
-        OutreachDraft.contact_id == contact_id
-    ).order_by(OutreachDraft.created_at.desc())
+    stmt = (
+        select(OutreachDraft)
+        .where(OutreachDraft.campaign_id == campaign_id, OutreachDraft.contact_id == contact_id)
+        .order_by(OutreachDraft.created_at.desc())
+    )
     prev_drafts = list((await session.execute(stmt)).scalars().all())
 
     last_subject = ""
@@ -344,23 +345,35 @@ async def generate_followup_draft(
         last_body = prev_drafts[0].body
 
     llm = get_llm_provider()
-    
+
     # 5. Build prompt based on action type
     action_clean = action_type.upper()
-    
+
     instruction = "Write a polite follow-up email."
     if action_clean == "CHANGE_SUBJECT":
-        instruction = "Write a follow-up email but use a completely different, more catchy subject line."
+        instruction = (
+            "Write a follow-up email but use a completely different, more catchy subject line."
+        )
     elif action_clean == "CHANGE_TONE":
         instruction = "Write a follow-up email but change the tone to be more direct and casual."
     elif action_clean == "SHORTEN_EMAIL":
-        instruction = "Write a follow-up email that is extremely short and concise (under 3 sentences)."
+        instruction = (
+            "Write a follow-up email that is extremely short and concise (under 3 sentences)."
+        )
     elif action_clean == "GENERATE_NEW_EMAIL":
         instruction = "Write a completely new outreach email with a fresh angle focusing on a different pain point."
 
-    pain_str = ", ".join([p.get("pain_point", "") for p in profile.pain_points]) if profile else "scaling team"
-    news_str = ", ".join([n.get("title", "") for n in profile.recent_news]) if profile else "recent updates"
-    
+    pain_str = (
+        ", ".join([p.get("pain_point", "") for p in profile.pain_points])
+        if profile
+        else "scaling team"
+    )
+    news_str = (
+        ", ".join([n.get("title", "") for n in profile.recent_news])
+        if profile
+        else "recent updates"
+    )
+
     prompt = (
         f"{instruction}\n"
         f"Recipient: {contact.full_name} ({contact.job_title}) at {company.name}\n"
@@ -372,11 +385,15 @@ async def generate_followup_draft(
     )
 
     email_data = await llm.generate_json(prompt, EMAIL_SCHEMA)
-    
+
     profile_config = get_business_profile()
 
     if not email_data:
-        subject = f"Re: {last_subject}" if last_subject else f"Following up: {profile_config.company_name} x {company.name}"
+        subject = (
+            f"Re: {last_subject}"
+            if last_subject
+            else f"Following up: {profile_config.company_name} x {company.name}"
+        )
         body = (
             f"Hi {contact.full_name},\n\n"
             f"Just following up on my previous message. Wanted to see if you had 5 minutes "
@@ -389,13 +406,8 @@ async def generate_followup_draft(
 
     # Save new follow-up draft
     new_draft = OutreachDraft(
-        campaign_id=campaign_id,
-        contact_id=contact_id,
-        subject=subject,
-        body=body,
-        status="draft"
+        campaign_id=campaign_id, contact_id=contact_id, subject=subject, body=body, status="draft"
     )
     session.add(new_draft)
     await session.commit()
     return new_draft
-

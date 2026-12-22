@@ -6,8 +6,8 @@ import json
 from typing import Any
 
 from agents.scout.providers.base import BaseDiscoveryProvider
-from core.services.search.tavily_provider import TavilySearchProvider
 from core.logger import get_logger
+from core.services.search.tavily_provider import TavilySearchProvider
 
 logger = get_logger(__name__)
 
@@ -17,7 +17,7 @@ class WebSearchProvider(BaseDiscoveryProvider):
     Discovers companies using a real Web Search Provider (Tavily).
     """
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.search_provider = TavilySearchProvider()
 
@@ -29,18 +29,18 @@ class WebSearchProvider(BaseDiscoveryProvider):
         industry = kwargs.get("industry") or "SaaS"
         location = kwargs.get("location") or "Global"
         company_size = kwargs.get("company_size") or ""
-        
+
         # Step 1: Perform real web search
         query = f"top {industry} companies in {location} hiring {company_size}"
         search_results = await self.search_provider.search(query, limit=10)
-        
+
         if not search_results:
             logger.warning("No search results returned from provider.")
             return []
-            
+
         # Step 2: Feed real data to LLM for structuring
         self._search_results_context = json.dumps(search_results, indent=2)
-        
+
         # Proceed with normal LLM structured generation
         results = await super().discover(**kwargs)
         for company in results:

@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime
-from typing import Any, TYPE_CHECKING
 import uuid
+from datetime import datetime
+from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import ForeignKey, Integer, Text, JSON, DateTime, func
+from sqlalchemy import JSON, DateTime, ForeignKey, Integer, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from core.models.base import AbstractModel
@@ -28,7 +28,7 @@ class SalesIntelligenceProfile(AbstractModel):
         nullable=False,
         index=True,
     )
-    
+
     # Business Context
     executive_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
     business_overview: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -42,36 +42,41 @@ class SalesIntelligenceProfile(AbstractModel):
     recent_news: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
     recent_funding: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     technology_stack: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
-    
+
     # Signals
     hiring_activity: Mapped[str | None] = mapped_column(Text, nullable=True)
     hiring_signals: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
     buying_signals: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
-    digital_transformation_signals: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
-    
+    digital_transformation_signals: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON, nullable=False, default=list
+    )
+
     # Sales Intelligence Specifics
     pain_points: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
-    product_value_mapping: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
-    potential_decision_makers: Mapped[list[dict[str, Any]]] = mapped_column(JSON, nullable=False, default=list)
+    product_value_mapping: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON, nullable=False, default=list
+    )
+    potential_decision_makers: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSON, nullable=False, default=list
+    )
     communication_style: Mapped[str | None] = mapped_column(Text, nullable=True)
     risk_assessment: Mapped[str | None] = mapped_column(Text, nullable=True)
     sales_opportunity_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
-    
+
     # Outreach Intelligence
-    outreach_intelligence: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    outreach_intelligence: Mapped[dict[str, Any]] = mapped_column(
+        JSON, nullable=False, default=dict
+    )
     primary_trigger: Mapped[str | None] = mapped_column(Text, nullable=True)
     recommended_playbook: Mapped[str | None] = mapped_column(Text, nullable=True)
-    
+
     # Metadata
     confidence_score: Mapped[int] = mapped_column(Integer, default=100, nullable=False)
     supporting_sources: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
 
     # Naive DateTime matching core models timezone naive style
     last_verified_at: Mapped[datetime] = mapped_column(
-        DateTime,
-        server_default=func.now(),
-        onupdate=func.now(),
-        nullable=False
+        DateTime, server_default=func.now(), onupdate=func.now(), nullable=False
     )
 
     # Relationships

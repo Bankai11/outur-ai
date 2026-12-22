@@ -1,6 +1,7 @@
 """Campaign QA Engine module for evaluating and verifying generated outreach emails."""
 
 from typing import Any
+
 from core.llm import get_llm_provider
 from core.logger import get_logger
 from core.models.company import Company
@@ -12,24 +13,48 @@ log = get_logger(__name__)
 QA_SCHEMA = {
     "type": "OBJECT",
     "properties": {
-        "overall_score": {"type": "INTEGER", "description": "Score out of 100 representing the overall email quality."},
-        "accuracy_score": {"type": "INTEGER", "description": "Score out of 100 for factual accuracy."},
-        "personalization_score": {"type": "INTEGER", "description": "Score out of 100 for personalization depth and relevance."},
-        "grammar_score": {"type": "INTEGER", "description": "Score out of 100 for spelling, grammar, and readability."},
-        "cta_score": {"type": "INTEGER", "description": "Score out of 100 for CTA clarity and strength."},
-        "tone_score": {"type": "INTEGER", "description": "Score out of 100 for appropriate professional tone."},
-        "hallucination_score": {"type": "INTEGER", "description": "Score out of 100 where 100 means NO hallucinations."},
+        "overall_score": {
+            "type": "INTEGER",
+            "description": "Score out of 100 representing the overall email quality.",
+        },
+        "accuracy_score": {
+            "type": "INTEGER",
+            "description": "Score out of 100 for factual accuracy.",
+        },
+        "personalization_score": {
+            "type": "INTEGER",
+            "description": "Score out of 100 for personalization depth and relevance.",
+        },
+        "grammar_score": {
+            "type": "INTEGER",
+            "description": "Score out of 100 for spelling, grammar, and readability.",
+        },
+        "cta_score": {
+            "type": "INTEGER",
+            "description": "Score out of 100 for CTA clarity and strength.",
+        },
+        "tone_score": {
+            "type": "INTEGER",
+            "description": "Score out of 100 for appropriate professional tone.",
+        },
+        "hallucination_score": {
+            "type": "INTEGER",
+            "description": "Score out of 100 where 100 means NO hallucinations.",
+        },
         "issues": {
             "type": "ARRAY",
             "items": {"type": "STRING"},
-            "description": "Specific issues found in the email (e.g., hallucinated facts, poor grammar)."
+            "description": "Specific issues found in the email (e.g., hallucinated facts, poor grammar).",
         },
         "recommendations": {
             "type": "ARRAY",
             "items": {"type": "STRING"},
-            "description": "Actionable recommendations on how to fix the issues."
+            "description": "Actionable recommendations on how to fix the issues.",
         },
-        "approved": {"type": "BOOLEAN", "description": "Whether the email meets all quality standards and can be sent."}
+        "approved": {
+            "type": "BOOLEAN",
+            "description": "Whether the email meets all quality standards and can be sent.",
+        },
     },
     "required": [
         "overall_score",
@@ -41,15 +66,15 @@ QA_SCHEMA = {
         "hallucination_score",
         "issues",
         "recommendations",
-        "approved"
-    ]
+        "approved",
+    ],
 }
 
 
 class CampaignQAEngine:
     """Evaluates outreach drafts for quality, personalization, and hallucinations."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.llm = get_llm_provider()
 
     async def evaluate_email(
@@ -58,16 +83,18 @@ class CampaignQAEngine:
         body: str,
         contact: Contact,
         company: Company,
-        profile: SalesIntelligenceProfile | None
+        profile: SalesIntelligenceProfile | None,
     ) -> dict[str, Any]:
         """
         Evaluate an outreach email against a strict rubric.
         Ensures no hallucinations or poor messaging.
         """
         log.info("Running Campaign QA evaluation", contact=contact.email)
-        
+
         # Build context
-        context_str = f"Company: {company.name}\nContact: {contact.full_name} ({contact.job_title})\n"
+        context_str = (
+            f"Company: {company.name}\nContact: {contact.full_name} ({contact.job_title})\n"
+        )
         if profile:
             context_str += f"Business Context: {profile.executive_summary}\n"
             pain_str = ", ".join([p.get("pain_point", "") for p in profile.pain_points])
@@ -76,7 +103,7 @@ class CampaignQAEngine:
             context_str += f"Recent News/Achievements: {news_str}\n"
             hiring = ", ".join([h.get("insight", "") for h in profile.hiring_signals])
             context_str += f"Hiring Signals: {hiring}\n"
-        
+
         prompt = f"""
 You are an expert Sales QA Analyst. Your job is to rigorously evaluate a drafted cold email.
 You must ensure it is factually accurate, highly personalized, and free of any hallucinations.
@@ -97,9 +124,9 @@ Evaluate the email against the following criteria:
 
 Return a structured QA report matching the provided schema. If there are any hallucinations, poor grammar, or very weak personalization, approved MUST be false.
 """
-        
+
         qa_report = await self.llm.generate_json(prompt, QA_SCHEMA)
-        
+
         if not qa_report:
             log.error("QA Engine failed to generate a report.")
             return {
@@ -112,7 +139,7 @@ Return a structured QA report matching the provided schema. If there are any hal
                 "hallucination_score": 0,
                 "issues": ["QA System Failure: Could not generate report."],
                 "recommendations": [],
-                "approved": False
+                "approved": False,
             }
-            
+
         return qa_report

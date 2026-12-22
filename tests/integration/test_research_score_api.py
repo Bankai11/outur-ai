@@ -13,6 +13,7 @@ from core.models.company import Company
 @pytest.fixture(autouse=True)
 def override_db_dependency(app: FastAPI, db_session: AsyncSession) -> None:
     from api.deps import get_session
+
     app.dependency_overrides[get_session] = lambda: db_session
     yield
     app.dependency_overrides.pop(get_session, None)
@@ -20,7 +21,9 @@ def override_db_dependency(app: FastAPI, db_session: AsyncSession) -> None:
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-async def test_research_and_score_api_flow(async_client: AsyncClient, db_session: AsyncSession) -> None:
+async def test_research_and_score_api_flow(
+    async_client: AsyncClient, db_session: AsyncSession
+) -> None:
     """
     Test the full research and score API flow:
     1. Create a dummy company.
@@ -47,7 +50,7 @@ async def test_research_and_score_api_flow(async_client: AsyncClient, db_session
     research_data = response.json()
     assert research_data["success"] is True
     assert len(research_data["data"]["contacts"]) > 0
-    
+
     first_contact = research_data["data"]["contacts"][0]
     assert "id" in first_contact
     assert "full_name" in first_contact
@@ -69,7 +72,7 @@ async def test_research_and_score_api_flow(async_client: AsyncClient, db_session
     assert response.status_code == 200
     list_data = response.json()
     assert list_data["total"] == 1
-    
+
     returned_company = list_data["items"][0]
     assert returned_company["id"] == company_id_str
     assert returned_company["score"] == score_data["data"]["score"]

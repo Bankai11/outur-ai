@@ -73,6 +73,7 @@ class OUTURAIError(Exception):
 
 # ── 4xx Client Errors ──────────────────────────────────────────────────────
 
+
 class ValidationError(OUTURAIError):
     """Raised when input data fails business-rule validation (422)."""
 
@@ -139,6 +140,7 @@ class RateLimitError(OUTURAIError):
 
 
 # ── 5xx Server Errors ──────────────────────────────────────────────────────
+
 
 class DatabaseError(OUTURAIError):
     """Raised when a database operation fails unexpectedly (500)."""

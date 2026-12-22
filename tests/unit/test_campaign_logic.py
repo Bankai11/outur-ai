@@ -3,15 +3,14 @@
 from __future__ import annotations
 
 import base64
+
 import pytest
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from agents.campaign_manager import generate_outreach_drafts, export_campaign_drafts
+from agents.campaign_manager import export_campaign_drafts, generate_outreach_drafts
 from core.models.campaign import Campaign
 from core.models.company import Company
 from core.models.contact import Contact
-from core.models.outreach_draft import OutreachDraft
 
 
 @pytest.mark.unit
@@ -25,7 +24,7 @@ async def test_campaign_manager_generation_and_exports(db_session: AsyncSession)
         industry="AI",
         score=95,
         tier="A",
-        source="scout"
+        source="scout",
     )
     db_session.add(company)
     await db_session.commit()
@@ -35,7 +34,7 @@ async def test_campaign_manager_generation_and_exports(db_session: AsyncSession)
         full_name="Alice Recruiter",
         job_title="Talent Manager",
         email="alice@outur.ai",
-        confidence_score=90
+        confidence_score=90,
     )
     db_session.add(contact)
     await db_session.commit()
@@ -45,7 +44,7 @@ async def test_campaign_manager_generation_and_exports(db_session: AsyncSession)
         name="Launch Campaign",
         selected_companies=[str(company.id)],
         selected_contacts=[str(contact.id)],
-        status="draft"
+        status="draft",
     )
     db_session.add(campaign)
     await db_session.commit()
@@ -77,7 +76,7 @@ async def test_campaign_manager_generation_and_exports(db_session: AsyncSession)
     assert isinstance(gmail_data, list)
     assert len(gmail_data) == 1
     raw_mime = gmail_data[0]["message"]["raw"]
-    
+
     # Verify valid base64url decoding
     decoded_mime = base64.urlsafe_b64decode(raw_mime).decode("utf-8")
     assert "To: alice@outur.ai" in decoded_mime

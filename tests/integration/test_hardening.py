@@ -95,7 +95,7 @@ async def test_webhook_signature_validation(async_client: AsyncClient):
         headers = {
             "svix-id": "msg_xyz",
             "svix-timestamp": str(int(time.time())),
-            "svix-signature": "v1,badsignaturehash"
+            "svix-signature": "v1,badsignaturehash",
         }
         res2 = await async_client.post("/api/v1/webhooks/resend", content=payload, headers=headers)
         assert res2.status_code == 401
@@ -109,12 +109,10 @@ async def test_webhook_signature_validation(async_client: AsyncClient):
         valid_headers = {
             "svix-id": "msg_xyz",
             "svix-timestamp": ts,
-            "svix-signature": f"v1,{computed_sig}"
+            "svix-signature": f"v1,{computed_sig}",
         }
         res3 = await async_client.post(
-            "/api/v1/webhooks/resend",
-            content=payload,
-            headers=valid_headers
+            "/api/v1/webhooks/resend", content=payload, headers=valid_headers
         )
         assert res3.status_code == 200
         assert res3.json()["status"] == "success"
@@ -129,9 +127,7 @@ async def test_circuit_breaker_delivery_provider():
     Verify that sequential transient failures trip the circuit breaker.
     """
     config = ProviderConfig(
-        provider_name="mock_circuit_breaker_test",
-        max_retries=1,
-        rate_limit_per_minute=10
+        provider_name="mock_circuit_breaker_test", max_retries=1, rate_limit_per_minute=10
     )
 
     provider = MockProvider(config)
@@ -145,9 +141,7 @@ async def test_circuit_breaker_delivery_provider():
     # 1. Perform 3 consecutive transient timeout calls to trip the breaker
     for _ in range(3):
         res = await provider.send_email(
-            to_email="timeout@example.com",
-            subject="Test subject",
-            body="Test body"
+            to_email="timeout@example.com", subject="Test subject", body="Test body"
         )
         assert res.success is False
         assert "timeout" in res.error
@@ -157,9 +151,7 @@ async def test_circuit_breaker_delivery_provider():
 
     # 3. Next execution should fail fast with Circuit Breaker error
     res_fast = await provider.send_email(
-        to_email="test@example.com",
-        subject="Test subject",
-        body="Test body"
+        to_email="test@example.com", subject="Test subject", body="Test body"
     )
     assert res_fast.success is False
     assert "Circuit breaker is OPEN" in res_fast.error

@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from agents.researcher.enrichment_providers.base import BaseEnrichmentProvider
+from agents.researcher.enrichment_providers.careers_analyser import CareersAnalyserProvider
 from agents.researcher.enrichment_providers.news import NewsEnrichmentProvider
 from agents.researcher.enrichment_providers.social import SocialEnrichmentProvider
-from agents.researcher.enrichment_providers.careers_analyser import CareersAnalyserProvider
 
 
 class EnrichmentProviderRegistry:

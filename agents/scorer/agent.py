@@ -60,10 +60,7 @@ class ScorerAgent:
             if isinstance(session_param, AsyncSession):
                 # Use standard provided session
                 result = await self._execute_agent(
-                    company_id=company_id,
-                    company=company,
-                    session=session_param,
-                    commit=False
+                    company_id=company_id, company=company, session=session_param, commit=False
                 )
             else:
                 # Open a new transaction
@@ -73,7 +70,7 @@ class ScorerAgent:
                             company_id=company_id,
                             company=company,
                             session=local_session,
-                            commit=True
+                            commit=True,
                         )
                     except Exception:
                         await local_session.rollback()
@@ -81,25 +78,13 @@ class ScorerAgent:
             return result
         except NotFoundError as e:
             log.error("Company not found during scoring", error=e.detail)
-            return {
-                "success": False,
-                "data": {},
-                "errors": [e.detail]
-            }
+            return {"success": False, "data": {}, "errors": [e.detail]}
         except Exception as e:
             log.error("Failed to run Scorer Agent", error=str(e))
-            return {
-                "success": False,
-                "data": {},
-                "errors": [str(e)]
-            }
+            return {"success": False, "data": {}, "errors": [str(e)]}
 
     async def _execute_agent(
-        self,
-        company_id: Any,
-        company: Any,
-        session: AsyncSession,
-        commit: bool = True
+        self, company_id: Any, company: Any, session: AsyncSession, commit: bool = True
     ) -> dict[str, Any]:
         # 1. Resolve Company record
         company_obj = await resolve_company(company_id, session, company=company)
@@ -113,7 +98,7 @@ class ScorerAgent:
         size = enrichment.get("employee_count_verification")
         if size is None:
             size = 0
-        
+
         recent_growth_signal = buying_signals.get("recent_growth")
         if recent_growth_signal:
             growth = 30  # Strong growth signal
@@ -216,7 +201,7 @@ class ScorerAgent:
             company=company_obj.name,
             score=score,
             tier=tier,
-            signals=signals
+            signals=signals,
         )
 
         return {
@@ -225,7 +210,7 @@ class ScorerAgent:
                 "company_id": str(company_obj.id),
                 "score": score,
                 "tier": tier,
-                "signals": signals
+                "signals": signals,
             },
-            "errors": []
+            "errors": [],
         }

@@ -19,15 +19,15 @@ def calculate_rates(stats: dict) -> CampaignStats:
     # Simple heuristic health score
     health = 100.0
     if sent > 0:
-        bounce_rate = (stats.get("total_bounced", 0) / sent * 100.0)
-        spam_rate = (stats.get("total_spam_complaints", 0) / sent * 100.0)
+        bounce_rate = stats.get("total_bounced", 0) / sent * 100.0
+        spam_rate = stats.get("total_spam_complaints", 0) / sent * 100.0
 
-        health -= (bounce_rate * 5) # Heavy penalty for bounces
-        health -= (spam_rate * 20)  # Extreme penalty for spam
+        health -= bounce_rate * 5  # Heavy penalty for bounces
+        health -= spam_rate * 20  # Extreme penalty for spam
 
         # Reward engagement
-        health += (open_rate * 0.1)
-        health += (reply_rate * 2)
+        health += open_rate * 0.1
+        health += reply_rate * 2
 
     health = max(0.0, min(100.0, health))
 
@@ -37,5 +37,5 @@ def calculate_rates(stats: dict) -> CampaignStats:
         open_rate=round(open_rate, 2),
         click_rate=round(click_rate, 2),
         reply_rate=round(reply_rate, 2),
-        health_score=round(health, 2)
+        health_score=round(health, 2),
     )

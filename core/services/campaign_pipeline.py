@@ -22,11 +22,11 @@ from core.models.contact import Contact
 from core.services.export_service import ExportService
 
 if TYPE_CHECKING:
+    from agents.enrichment.agent import EnrichmentAgent
     from agents.researcher.agent import ResearcherAgent
-    from agents.researcher.research_profile_agent import ResearchProfileAgent
+    from agents.researcher.sales_intelligence_agent import SalesIntelligenceAgent
     from agents.scorer.agent import ScorerAgent
     from agents.scout.agent import ScoutAgent
-    from agents.enrichment.agent import EnrichmentAgent
 
 log = get_logger(__name__)
 
@@ -43,7 +43,7 @@ class CampaignPipelineService:
         researcher: ResearcherAgent,
         enrichment: EnrichmentAgent,
         scorer: ScorerAgent,
-        profile_agent: ResearchProfileAgent,
+        profile_agent: SalesIntelligenceAgent,
         export_service: ExportService,
     ) -> None:
         self._scout = scout
@@ -185,7 +185,7 @@ class CampaignPipelineService:
     ) -> None:
         """Step 2.5 — Enrich each company and its contacts via EnrichmentAgent."""
         print("\nEnriching leads...")
-        
+
         for co_id in company_ids:
             try:
                 res = await self._enrichment.run(company_id=co_id, session=session)
@@ -193,12 +193,12 @@ class CampaignPipelineService:
                     log.warning(
                         "Enrichment partially failed or returned no data",
                         company_id=co_id,
-                        errors=res.get("errors")
+                        errors=res.get("errors"),
                     )
             except Exception as exc:
                 log.error("Failed to enrich company", company_id=co_id, error=str(exc))
                 continue
-                
+
         print(f"[OK] Enrichment complete for {len(company_ids)} companies")
 
     async def _score_leads(
@@ -284,9 +284,7 @@ class CampaignPipelineService:
             try:
                 from agents.campaign_manager import generate_outreach_drafts
 
-                drafts = await generate_outreach_drafts(
-                    campaign_id=campaign.id, session=session
-                )
+                drafts = await generate_outreach_drafts(campaign_id=campaign.id, session=session)
                 drafts_count = len(drafts)
             except Exception as exc:
                 log.error(
@@ -303,14 +301,11 @@ class CampaignPipelineService:
         print("\nExecuting campaign delivery (enqueuing jobs)...")
         from agents.campaign_execution.executor import CampaignExecutor
         from agents.campaign_execution.models import ProviderConfig
-        
+
         # Configure a mock provider for this pipeline run
-        config = ProviderConfig(
-            provider_name="mock_provider",
-            rate_limit_per_minute=100
-        )
+        config = ProviderConfig(provider_name="mock_provider", rate_limit_per_minute=100)
         executor = CampaignExecutor(provider_config=config)
-        
+
         try:
             run_id = await executor.execute_campaign(campaign_id)
             print(f"[OK] Campaign execution started. Run ID: {run_id}")

@@ -19,7 +19,7 @@ from core.logger import get_logger
 from core.models.company import Company
 from core.models.contact import Contact
 from core.models.outreach_draft import OutreachDraft
-from core.models.research_profile import ResearchProfile
+from core.models.sales_intelligence import SalesIntelligenceProfile
 
 log = get_logger(__name__)
 
@@ -58,18 +58,14 @@ class ExportService:
     # ------------------------------------------------------------------
 
     @staticmethod
-    async def _fetch_companies(
-        co_uuids: list[uuid.UUID], session: AsyncSession
-    ) -> list[Company]:
+    async def _fetch_companies(co_uuids: list[uuid.UUID], session: AsyncSession) -> list[Company]:
         """Return Company ORM objects matching *co_uuids*."""
         stmt = select(Company).where(Company.id.in_(co_uuids))
         res = await session.execute(stmt)
         return list(res.scalars().all())
 
     @staticmethod
-    async def _fetch_contacts(
-        co_uuids: list[uuid.UUID], session: AsyncSession
-    ) -> list[Contact]:
+    async def _fetch_contacts(co_uuids: list[uuid.UUID], session: AsyncSession) -> list[Contact]:
         """Return Contact ORM objects for the given company UUIDs."""
         stmt = select(Contact).where(Contact.company_id.in_(co_uuids))
         res = await session.execute(stmt)
@@ -78,9 +74,11 @@ class ExportService:
     @staticmethod
     async def _fetch_profiles(
         co_uuids: list[uuid.UUID], session: AsyncSession
-    ) -> list[ResearchProfile]:
-        """Return ResearchProfile ORM objects for the given company UUIDs."""
-        stmt = select(ResearchProfile).where(ResearchProfile.company_id.in_(co_uuids))
+    ) -> list[SalesIntelligenceProfile]:
+        """Return SalesIntelligenceProfile ORM objects for the given company UUIDs."""
+        stmt = select(SalesIntelligenceProfile).where(
+            SalesIntelligenceProfile.company_id.in_(co_uuids)
+        )
         res = await session.execute(stmt)
         return list(res.scalars().all())
 
@@ -101,14 +99,32 @@ class ExportService:
         path = os.path.join(output_dir, "companies.csv")
         with open(path, "w", newline="", encoding="utf-8") as f:
             writer = csv.writer(f)
-            headers = ["ID", "Name", "Website", "Domain", "Industry", "Location",
-                        "Source", "Score", "Tier"]
+            headers = [
+                "ID",
+                "Name",
+                "Website",
+                "Domain",
+                "Industry",
+                "Location",
+                "Source",
+                "Score",
+                "Tier",
+            ]
             writer.writerow(headers)
             for co in companies:
-                writer.writerow([
-                    co.id, co.name, co.website, co.domain,
-                    co.industry, co.location, co.source, co.score, co.tier,
-                ])
+                writer.writerow(
+                    [
+                        co.id,
+                        co.name,
+                        co.website,
+                        co.domain,
+                        co.industry,
+                        co.location,
+                        co.source,
+                        co.score,
+                        co.tier,
+                    ]
+                )
 
     @staticmethod
     def _write_contacts_csv(contacts: list[Contact], output_dir: str) -> None:
@@ -116,14 +132,28 @@ class ExportService:
         path = os.path.join(output_dir, "contacts.csv")
         with open(path, "w", newline="", encoding="utf-8") as f:
             writer = csv.writer(f)
-            headers = ["ID", "Company ID", "Full Name", "Job Title", "Email",
-                        "LinkedIn URL", "Confidence Score"]
+            headers = [
+                "ID",
+                "Company ID",
+                "Full Name",
+                "Job Title",
+                "Email",
+                "LinkedIn URL",
+                "Confidence Score",
+            ]
             writer.writerow(headers)
             for c in contacts:
-                writer.writerow([
-                    c.id, c.company_id, c.full_name, c.job_title,
-                    c.email, c.linkedin_url, c.confidence_score,
-                ])
+                writer.writerow(
+                    [
+                        c.id,
+                        c.company_id,
+                        c.full_name,
+                        c.job_title,
+                        c.email,
+                        c.linkedin_url,
+                        c.confidence_score,
+                    ]
+                )
 
     @staticmethod
     def _write_tier_a_csv(companies: list[Company], output_dir: str) -> None:
@@ -138,26 +168,27 @@ class ExportService:
 
     @staticmethod
     def _write_research_profiles_json(
-        profiles: list[ResearchProfile], output_dir: str
+        profiles: list[SalesIntelligenceProfile], output_dir: str
     ) -> None:
         """Write *research_profiles.json* summarising research data."""
         data = []
         for p in profiles:
-            data.append({
-                "company_id": str(p.company_id),
-                "summary": p.summary,
-                "hiring_signals": p.hiring_signals,
-                "growth_indicators": p.growth_indicators,
-                "public_pain_points": p.public_pain_points,
-                "why_now": p.why_now,
-                "recommended_pitch": p.recommended_pitch,
-                "best_contact": p.best_contact,
-                "outreach_angles": p.outreach_angles,
-                "next_recommended_action": p.next_recommended_action,
-                "llm_confidence": p.llm_confidence,
-                "data_quality": p.data_quality,
-                "freshness_score": p.freshness_score,
-            })
+            data.append(
+                {
+                    "company_id": str(p.company_id),
+                    "executive_summary": p.executive_summary,
+                    "hiring_signals": p.hiring_signals,
+                    "buying_signals": p.buying_signals,
+                    "pain_points": p.pain_points,
+                    "primary_trigger": p.primary_trigger,
+                    "recommended_playbook": p.recommended_playbook,
+                    "potential_decision_makers": p.potential_decision_makers,
+                    "outreach_intelligence": p.outreach_intelligence,
+                    "sales_opportunity_summary": p.sales_opportunity_summary,
+                    "confidence_score": p.confidence_score,
+                    "supporting_sources": p.supporting_sources,
+                }
+            )
         path = os.path.join(output_dir, "research_profiles.json")
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)

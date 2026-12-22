@@ -35,16 +35,16 @@ class SocialEnrichmentProvider(BaseEnrichmentProvider):
                 "social_metrics": {
                     "linkedin_followers_growth_pct": 18.5,
                     "linkedin_followers_count": 12500,
-                }
+                },
             },
             "insights": [
                 {
                     "text": f"LinkedIn followers growth of 18.5% indicating strong brand expansion for {co_clean}.",
-                    "source_url": f"https://linkedin.com/company/{co_slug}"
+                    "source_url": f"https://linkedin.com/company/{co_slug}",
                 },
                 {
                     "text": f"Recent social post: {posts[0]}",
-                    "source_url": f"https://linkedin.com/company/{co_slug}/posts/1"
-                }
-            ]
+                    "source_url": f"https://linkedin.com/company/{co_slug}/posts/1",
+                },
+            ],
         }

@@ -1,5 +1,3 @@
-from typing import Any
-
 # Standardized Industry Names
 STANDARD_INDUSTRIES = [
     "Software Development",
@@ -12,7 +10,7 @@ STANDARD_INDUSTRIES = [
     "Real Estate",
     "Consulting",
     "Marketing",
-    "Unknown"
+    "Unknown",
 ]
 
 # Standardized Funding Stages
@@ -26,14 +24,16 @@ STANDARD_FUNDING_STAGES = [
     "Public",
     "Bootstrapped",
     "Acquired",
-    "Unknown"
+    "Unknown",
 ]
+
 
 def is_valid_url(url: str) -> bool:
     """Basic URL validation."""
     if not url:
         return False
     return url.startswith("http://") or url.startswith("https://")
+
 
 def is_valid_linkedin(url: str) -> bool:
     """Basic LinkedIn URL validation."""

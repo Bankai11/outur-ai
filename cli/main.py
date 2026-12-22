@@ -1,7 +1,7 @@
 import typer
 from rich.console import Console
 
-from cli.commands import init, run, doctor, config, review, send
+from cli.commands import config, doctor, init, review, run, send
 
 app = typer.Typer(
     name="outur",
@@ -19,12 +19,14 @@ app.command(name="config", help="View or update current configuration.")(config.
 app.command(name="review", help="Review drafted emails pending approval.")(review.run_review)
 app.command(name="send", help="Send all approved email drafts.")(send.run_send)
 
+
 @app.callback()
-def main_callback():
+def main_callback() -> None:
     """
     Outur AI - AI Sales Platform
     """
     pass
+
 
 if __name__ == "__main__":
     app()

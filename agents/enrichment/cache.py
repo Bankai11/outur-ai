@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-import json
 from typing import Any
 
 from agents.enrichment.models import EnrichmentResult
+
 
 class EnrichmentCache:
     """
@@ -21,7 +21,7 @@ class InMemoryEnrichmentCache(EnrichmentCache):
     """
     Simple in-memory cache for development.
     """
-    
+
     def __init__(self) -> None:
         self._cache: dict[str, str] = {}
 
@@ -39,6 +39,7 @@ class RedisEnrichmentCache(EnrichmentCache):
     """
     Redis implementation for production caching.
     """
+
     def __init__(self, redis_client: Any) -> None:
         self.redis = redis_client
 

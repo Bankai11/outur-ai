@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any
 
-from sqlalchemy import ForeignKey, String, Text, Integer, Float, JSON
+from sqlalchemy import JSON, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from core.models.base import AbstractModel
@@ -16,6 +15,7 @@ class CampaignRun(AbstractModel):
     """
     A specific execution run of a campaign.
     """
+
     __tablename__ = "campaign_runs"
 
     campaign_id: Mapped[uuid.UUID] = mapped_column(
@@ -33,6 +33,7 @@ class CampaignDelivery(AbstractModel):
     """
     State of delivery for a specific outreach draft.
     """
+
     __tablename__ = "campaign_deliveries"
 
     run_id: Mapped[uuid.UUID] = mapped_column(
@@ -53,6 +54,7 @@ class DeliveryAttempt(AbstractModel):
     """
     An individual attempt to send an email (for retry tracking).
     """
+
     __tablename__ = "delivery_attempts"
 
     delivery_id: Mapped[uuid.UUID] = mapped_column(
@@ -68,6 +70,7 @@ class DeliveryEvent(AbstractModel):
     """
     Webhook events or callbacks related to a delivery (opened, clicked, bounced).
     """
+
     __tablename__ = "delivery_events"
 
     delivery_id: Mapped[uuid.UUID] = mapped_column(

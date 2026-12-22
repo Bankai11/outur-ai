@@ -10,7 +10,10 @@ from agents.analytics.processor import EventProcessor
 
 logger = logging.getLogger(__name__)
 
-async def process_analytics_event(ctx: dict, provider_event_id: str, event_dict: dict[str, Any]) -> None:
+
+async def process_analytics_event(
+    ctx: dict, provider_event_id: str, event_dict: dict[str, Any]
+) -> None:
     """ARQ job to process a single analytics event."""
     session_factory = ctx["db_session_factory"]
 
@@ -24,6 +27,7 @@ async def process_analytics_event(ctx: dict, provider_event_id: str, event_dict:
 
         # 2. Extract campaign_id and contact_id to trigger aggregation and publish events
         from sqlalchemy import select
+
         from core.models.execution import CampaignDelivery
         from core.models.outreach_draft import OutreachDraft
 
@@ -40,17 +44,19 @@ async def process_analytics_event(ctx: dict, provider_event_id: str, event_dict:
             aggregator = MetricsAggregator(session)
             await aggregator.aggregate_campaign(campaign_id)
             logger.info(f"Successfully processed analytics for campaign {campaign_id}")
-            
+
             # 4. Publish to EventBus
             from core.event_bus import event_bus
+
             await event_bus.publish(
                 f"email_{payload.event_type}",
                 {
                     "campaign_id": str(campaign_id),
                     "contact_id": str(contact_id),
-                    "event_type": payload.event_type
-                }
+                    "event_type": payload.event_type,
+                },
             )
         else:
-            logger.warning(f"Could not aggregate metrics: no delivery found for message {payload.provider_message_id}")
-
+            logger.warning(
+                f"Could not aggregate metrics: no delivery found for message {payload.provider_message_id}"
+            )

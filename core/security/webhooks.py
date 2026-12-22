@@ -10,10 +10,9 @@ import time
 
 logger = logging.getLogger(__name__)
 
+
 def verify_resend_webhook_signature(
-    payload_bytes: bytes,
-    headers: dict[str, str],
-    secret: str
+    payload_bytes: bytes, headers: dict[str, str], secret: str
 ) -> bool:
     """
     Verify Svix signature used by Resend webhooks.

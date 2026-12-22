@@ -30,17 +30,20 @@ from core.utils.exceptions import (
 class TestExceptionHierarchy:
     """All custom exceptions must inherit from OUTURAIError."""
 
-    @pytest.mark.parametrize("exc_class", [
-        ValidationError,
-        NotFoundError,
-        ConflictError,
-        UnauthorizedError,
-        ForbiddenError,
-        RateLimitError,
-        DatabaseError,
-        ExternalServiceError,
-        ConfigurationError,
-    ])
+    @pytest.mark.parametrize(
+        "exc_class",
+        [
+            ValidationError,
+            NotFoundError,
+            ConflictError,
+            UnauthorizedError,
+            ForbiddenError,
+            RateLimitError,
+            DatabaseError,
+            ExternalServiceError,
+            ConfigurationError,
+        ],
+    )
     def test_inherits_from_base(self, exc_class: type) -> None:
         assert issubclass(exc_class, OUTURAIError)
 
@@ -116,14 +119,17 @@ class TestRateLimitError:
 class TestBaseToDictFormat:
     """to_dict() must always return error and detail keys."""
 
-    @pytest.mark.parametrize("exc", [
-        NotFoundError(),
-        ValidationError(),
-        ConflictError(),
-        UnauthorizedError(),
-        ForbiddenError(),
-        DatabaseError(),
-    ])
+    @pytest.mark.parametrize(
+        "exc",
+        [
+            NotFoundError(),
+            ValidationError(),
+            ConflictError(),
+            UnauthorizedError(),
+            ForbiddenError(),
+            DatabaseError(),
+        ],
+    )
     def test_to_dict_keys(self, exc: OUTURAIError) -> None:
         result = exc.to_dict()
         assert "error" in result
