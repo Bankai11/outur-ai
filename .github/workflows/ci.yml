@@ -138,6 +138,10 @@ jobs:
 
       - name: Run Alembic migrations
         env:
+          APP_ENV: testing
+          APP_SECRET_KEY: "ci-test-secret-key-must-be-32-chars-long"
+          JWT_SECRET_KEY: "ci-test-jwt-key-must-be-32-chars-longg"
+          GEMINI_API_KEY: "ci-test-key"
           DATABASE_URL: "postgresql+asyncpg://outur:outur_pass@localhost:5432/outur_ai_test"
         run: uv run alembic upgrade head
 
